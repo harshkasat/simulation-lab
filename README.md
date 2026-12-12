@@ -11,9 +11,14 @@ Built for the "Burn The Chat" OpenUI buildathon (Application track).
 
 ## Watch it
 
-![The film as a silent preview, at 1.5x speed](docs/preview.gif)
 
-This preview is silent and sped up. The full 48-second film with voice-over is [docs/simulation-lab-promo.mp4](docs/simulation-lab-promo.mp4): open it and choose "View raw" to play or download it.
+
+https://github.com/user-attachments/assets/0282d3c0-b9be-47b1-a175-a3c509d54d9b
+
+
+
+
+
 
 ## Screenshots
 
