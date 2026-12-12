@@ -9,6 +9,24 @@ the simulation, beat a challenge, and unlock the takeaway. Every step earns some
 
 Built for the "Burn The Chat" OpenUI buildathon (Application track).
 
+## Watch it
+
+[![Simulation Lab: watch the 48-second film](docs/film-cover.jpg)](docs/simulation-lab-promo.mp4)
+
+A 48-second film of the app: [docs/simulation-lab-promo.mp4](docs/simulation-lab-promo.mp4).
+
+## Screenshots
+
+Frames from the film; everything inside the browser window is a recording of the real app.
+
+| Mission map | Predict first |
+| --- | --- |
+| ![The home page with the mission map](docs/film-home.jpg) | ![The prediction card, with the controls still locked](docs/film-predict.jpg) |
+
+| Challenge solved | Lift-off |
+| --- | --- |
+| ![A solved challenge with stars and XP](docs/film-challenge.jpg) | ![The rocket mission in flight](docs/film-rocket.jpg) |
+
 ## What makes it different
 
 - **Assembled per question, not picked from a catalogue.** The model does not choose one of N canned simulations.
