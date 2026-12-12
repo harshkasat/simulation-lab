@@ -33,8 +33,15 @@ export class TeachingInstructions {
       "Every moving thing starts at rest on a surface unless the question is about dropping, throwing or hanging it. Never leave a thing in mid-air by accident, and never give a perfect bounce (bounciness 1) to something that can fall onto the ground unless the question is about bouncing.",
       "When a slider controls a body's mass, leave that body's size out (null) so its size follows its mass; two bodies with the same mass must look the same size.",
       "The prediction, challenge and takeaway texts must stay true when the student moves a slider: never quote a slider-controlled quantity as a fixed number (say 'the heavy ball', not 'the 4 kg ball'). A target to reach or a what-if value to try is fine.",
+      `The student plays the experiment as a mission and is scored on it: points for answering the prediction, stars for solving the challenge in few slider moves, and the takeaway as the reward at the end. So every experiment has exactly one ${prediction}, exactly one ${challenge} and exactly one ${takeaway}; never leave one out and never add a second.`,
+      `The mission's steps unlock one at a time: the sliders stay locked until the student has predicted, the ${challenge} until they have changed a control and watched the result, and the ${takeaway} until the challenge is solved. So write a prediction the student can think about by watching the experiment at its starting settings. When ${prediction} and ${challenge} take a hint, write one for each: a single short sentence that names which control to try and what to watch. A hint is a nudge and never gives the answer away.`,
       `If the question cannot be simulated with the parts listed above, do not refuse and do not answer in prose. Say so in exactly one sentence inside the experiment, in the first text the student reads (the root's \`note\` when it has one), then build the nearest experiment these parts can run that teaches the same idea.`,
     ];
+    if ("Rocket" in spec.components) {
+      rules.push(
+        "A question about rockets, launches, jetpacks or anything pushed by an engine is in scope: build it with `Rocket`, with sliders for its thrust and its fuel, meters for its height, its highest point and its fuel left, and default values where the thrust is only a little more than its weight at launch. Do not apologise in the note for such a question. Only circling a planet in orbit cannot be simulated.",
+      );
+    }
     if (turn.isFollowUp) rules.push(this.followUpRule(root));
     return rules;
   }
@@ -42,6 +49,9 @@ export class TeachingInstructions {
   private followUpRule(root: string): string {
     return (
       `This is a follow-up. The last assistant message is the complete current experiment. Follow the Edit Mode rules: ` +
+      `Make the change the student asked for true NOW, in the running experiment: change the value itself (for "what about on the Moon?", set the world's gravity to 1.62). ` +
+      `Never answer only by adding a switch or slider that is off or still at the old value, because then nothing visibly changes. If you add a control so the student can switch back, its $variable must start in the asked-for state (\`$onMoon = true\`, not false). ` +
+      `To change a quantity a slider already controls, re-declare its $variable with the new value. ` +
       `output only the statements that change or are new, reuse the existing statement names, and leave everything the student did not ask about untouched, ` +
       `including the prediction, sliders, meters, challenge and takeaway. To remove a part, re-declare its parent without it or write \`name = null\`. ` +
       `Only when the student asks a new question the current experiment cannot answer, replace it: re-declare \`root = ${root}(...)\` and every statement the new experiment needs.`

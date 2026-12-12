@@ -21,7 +21,7 @@ export const library = createLibrary({
     { name: "Layout", components: ["Experiment"] },
     {
       name: "World and things",
-      components: ["World", "Ball", "Block", "Ground", "Ramp", "Wall", "Rope", "Spring"],
+      components: ["World", "Ball", "Block", "Rocket", "Ground", "Ramp", "Wall", "Rope", "Spring"],
       notes: ["Things only work inside a World's `things` list."],
     },
     { name: "Controls", components: ["Slider", "Toggle"] },

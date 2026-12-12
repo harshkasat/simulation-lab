@@ -79,6 +79,23 @@ class Distance implements Quantity {
   reset(): void {}
 }
 
+/** The highest the body has been since the experiment (re)started. */
+class MaxHeight implements Quantity {
+  private peak: number | null = null;
+  private lastTime = Infinity;
+
+  measure({ time, body }: Reading): number | null {
+    if (!body) return null;
+    // Time jumping back means a restart: the record starts again.
+    if (this.peak === null || time < this.lastTime) this.peak = body.y;
+    this.lastTime = time;
+    this.peak = Math.max(this.peak, body.y);
+    return this.peak;
+  }
+
+  reset(): void {}
+}
+
 const speedOf = (body: BodySample) => Math.hypot(body.vx, body.vy);
 
 export const QUANTITY_NAMES = [
@@ -89,6 +106,8 @@ export const QUANTITY_NAMES = [
   "kineticEnergy",
   "potentialEnergy",
   "period",
+  "maxHeight",
+  "fuel",
 ] as const;
 export type QuantityName = (typeof QUANTITY_NAMES)[number];
 
@@ -100,4 +119,6 @@ export const QUANTITIES: Record<QuantityName, { unit: string; create: () => Quan
   kineticEnergy: { unit: "J", create: () => new InstantQuantity((body) => 0.5 * body.mass * speedOf(body) ** 2) },
   potentialEnergy: { unit: "J", create: () => new InstantQuantity((body, gravity) => body.mass * gravity * body.y) },
   period: { unit: "s", create: () => new Period() },
+  maxHeight: { unit: "m", create: () => new MaxHeight() },
+  fuel: { unit: "kg", create: () => new InstantQuantity((body) => body.fuel ?? 0) },
 };

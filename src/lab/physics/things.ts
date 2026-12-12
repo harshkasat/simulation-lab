@@ -29,6 +29,33 @@ export interface BlockSpec extends MovingThing {
   height: number;
 }
 
+/**
+ * A rocket standing upright. While fuel remains its engine pushes up with `thrust` newtons and the
+ * fuel burns away at `burnRate` kg/s, so the rocket gets lighter as it climbs.
+ */
+export interface RocketSpec {
+  kind: "rocket";
+  id: string;
+  /** Mass without fuel, in kg. */
+  dryMass: number;
+  fuelMass: number;
+  thrust: number;
+  burnRate: number;
+  x: number;
+  y: number;
+  on?: string;
+  along: number;
+}
+
+/** Every rocket is drawn and simulated at this size, in metres. */
+export const ROCKET_WIDTH = 0.36;
+export const ROCKET_HEIGHT = 1.2;
+
+/** Fuel left (kg) in a rocket whose engine has burned for `seconds`. */
+export function fuelLeft(rocket: RocketSpec, seconds: number): number {
+  return Math.max(0, rocket.fuelMass - rocket.burnRate * seconds);
+}
+
 export interface GroundSpec {
   kind: "ground";
   id: string;
@@ -79,7 +106,7 @@ export interface SpringSpec {
 
 export type BodySpec = BallSpec | BlockSpec;
 export type SurfaceSpec = GroundSpec | RampSpec | WallSpec;
-export type ThingSpec = BodySpec | SurfaceSpec | RopeSpec | SpringSpec;
+export type ThingSpec = BodySpec | RocketSpec | SurfaceSpec | RopeSpec | SpringSpec;
 
 /** What an instrument reads from a body at one instant. */
 export interface BodySample {
@@ -90,6 +117,9 @@ export interface BodySample {
   mass: number;
   /** Radians, anticlockwise. */
   angle: number;
+  /** Rockets only: fuel left in kg, and the engine's push right now in newtons (0 after burnout). */
+  fuel?: number;
+  thrust?: number;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -115,6 +145,8 @@ export function blockSideFor(mass: number): number {
 const LIVE_PROPS: Record<ThingSpec["kind"], readonly string[]> = {
   ball: ["mass", "friction", "bounciness", "radius"],
   block: ["mass", "friction", "bounciness", "width", "height"],
+  // Any change to a rocket relaunches it: a new thrust is only worth seeing from the pad.
+  rocket: [],
   ground: [],
   ramp: [],
   wall: [],

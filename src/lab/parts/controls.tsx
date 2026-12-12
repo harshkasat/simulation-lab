@@ -1,7 +1,14 @@
 "use client";
 
 import { defineComponent, reactive, useStateField } from "@openuidev/react-lang";
+import { useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { z } from "zod";
+import { useFresh } from "./highlight";
+import { useMission } from "./mission";
+
+/** Keys that move a range input. A burst of them counts as one move, like one drag. */
+const MOVE_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
+const KEY_BURST_MS = 800;
 
 const sliderProps = z.object({
   label: z.string(),
@@ -14,20 +21,33 @@ const sliderProps = z.object({
 
 function SliderView({ props }: { props: z.infer<typeof sliderProps> }) {
   const field = useStateField("value", props.value);
+  const { report, view } = useMission();
+  const lastKey = useRef(0);
+  const fresh = useFresh(props.label);
   const value = typeof field.value === "number" ? field.value : props.min;
+  const fill = ((value - props.min) / (props.max - props.min || 1)) * 100;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!MOVE_KEYS.includes(event.key)) return;
+    if (event.timeStamp - lastKey.current > KEY_BURST_MS) report({ type: "controlMoved" });
+    lastKey.current = event.timeStamp;
+  };
   return (
-    <label className="lab-slider">
+    <label className={`lab-slider${fresh}`}>
       <span className="lab-slider__label">{props.label}</span>
-      <span className="lab-slider__value">
+      <output className="lab-slider__value">
         {value}
         {props.unit ? <small> {props.unit}</small> : null}
-      </span>
+      </output>
       <input
         type="range"
         min={props.min}
         max={props.max}
         step={props.step ?? (props.max - props.min) / 100}
         value={value}
+        disabled={view?.steps.experiment.state === "locked"}
+        style={{ "--fill": `${fill}%` } as CSSProperties}
+        onPointerDown={() => report({ type: "controlMoved" })}
+        onKeyDown={onKeyDown}
         onChange={(event) => field.setValue(Number(event.target.value))}
       />
     </label>
@@ -50,9 +70,15 @@ const toggleProps = z.object({
 
 function ToggleView({ props }: { props: z.infer<typeof toggleProps> }) {
   const field = useStateField("value", props.value);
+  const { report, view } = useMission();
+  const fresh = useFresh(props.label);
+  const change = (checked: boolean) => {
+    field.setValue(checked);
+    report({ type: "controlMoved" });
+  };
   return (
-    <label className="lab-toggle">
-      <input type="checkbox" checked={field.value === true} onChange={(event) => field.setValue(event.target.checked)} />
+    <label className={`lab-toggle${fresh}`}>
+      <input type="checkbox" role="switch" checked={field.value === true} disabled={view?.steps.experiment.state === "locked"} onChange={(event) => change(event.target.checked)} />
       <span>{props.label}</span>
     </label>
   );

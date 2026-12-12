@@ -1,9 +1,13 @@
 import Matter from "matter-js";
 import { CoulombFriction } from "./CoulombFriction";
 import {
+  fuelLeft,
+  ROCKET_HEIGHT,
+  ROCKET_WIDTH,
   structureKey,
   type BodySample,
   type BodySpec,
+  type RocketSpec,
   type RopeSpec,
   type SpringSpec,
   type SurfaceSpec,
@@ -93,8 +97,10 @@ export class LabEngine {
    * spring settings, gravity) are applied to the running simulation; any other change restarts it.
    */
   load(things: ThingSpec[], gravity: number): LoadResult {
-    const sameStructure = structureKey(things) === structureKey(this.things);
     const changed = gravity !== this.gravity || JSON.stringify(things) !== JSON.stringify(this.things);
+    // A rocket that has already flown would not show a new gravity: launch it again.
+    const relaunch = gravity !== this.gravity && things.some((thing) => thing.kind === "rocket");
+    const sameStructure = !relaunch && structureKey(things) === structureKey(this.things);
     const previous = this.things;
     this.things = things;
     this.gravity = gravity;
@@ -125,9 +131,13 @@ export class LabEngine {
     const body = this.bodies.get(id);
     if (!body) return null;
     const velocity = Matter.Body.getVelocity(body); // pixels per 1/60 s
+    const rocket = this.things.find((thing): thing is RocketSpec => thing.kind === "rocket" && thing.id === id);
+    const fuel = rocket ? fuelLeft(rocket, this.elapsedSeconds) : undefined;
     return {
+      ...(rocket ? { fuel, thrust: fuel ? rocket.thrust : 0 } : {}),
       x: body.position.x / PX,
-      y: -body.position.y / PX,
+      // A rocket's height is read at its base, so it is 0 on the ground.
+      y: -body.position.y / PX - (rocket ? ROCKET_HEIGHT / 2 : 0),
       vx: (velocity.x * 60) / PX,
       vy: (-velocity.y * 60) / PX,
       mass: body.mass,
@@ -139,6 +149,7 @@ export class LabEngine {
     this.friction.apply(this.engine, this.gravity, STEP_SECONDS);
     for (const thing of this.things) {
       if (thing.kind === "spring") this.pullSpring(thing);
+      if (thing.kind === "rocket") this.burn(thing);
     }
     Matter.Engine.update(this.engine, STEP_SECONDS * 1000);
     for (const thing of this.things) {
@@ -186,6 +197,19 @@ export class LabEngine {
     });
   }
 
+  /**
+   * One step of a rocket's engine: while fuel remains, push up with the thrust and take the burnt
+   * fuel off the rocket's mass. With thrust below weight the ground simply keeps holding it up.
+   */
+  private burn(rocket: RocketSpec): void {
+    const body = this.bodies.get(rocket.id);
+    if (!body) return;
+    const fuel = fuelLeft(rocket, this.elapsedSeconds);
+    const mass = rocket.dryMass + fuel;
+    if (body.mass !== mass) Matter.Body.setMass(body, mass);
+    if (fuel > 0) Matter.Body.applyForce(body, body.position, { x: 0, y: -rocket.thrust * PX * 1e-6 });
+  }
+
   /** Hooke's law, applied as a force so the stiffness is a real N/m value. */
   private pullSpring(spring: SpringSpec): void {
     const body = this.bodies.get(spring.body);
@@ -215,7 +239,7 @@ export class LabEngine {
       }
     }
     for (const thing of this.things) {
-      if (thing.kind === "ball" || thing.kind === "block") {
+      if (thing.kind === "ball" || thing.kind === "block" || thing.kind === "rocket") {
         const body = this.createBody(thing, thing.on ? surfaces.get(thing.on) : undefined);
         this.bodies.set(thing.id, body);
         Matter.Composite.add(this.engine.world, body);
@@ -300,9 +324,9 @@ export class LabEngine {
     });
   }
 
-  private createBody(spec: BodySpec, restingOn?: SurfaceSpec): Matter.Body {
-    const halfAlong = spec.kind === "ball" ? spec.radius : spec.width / 2;
-    const halfUp = spec.kind === "ball" ? spec.radius : spec.height / 2;
+  private createBody(spec: BodySpec | RocketSpec, restingOn?: SurfaceSpec): Matter.Body {
+    const halfAlong = spec.kind === "ball" ? spec.radius : (spec.kind === "rocket" ? ROCKET_WIDTH : spec.width) / 2;
+    const halfUp = spec.kind === "ball" ? spec.radius : (spec.kind === "rocket" ? ROCKET_HEIGHT : spec.height) / 2;
     let centre: Vec = { x: spec.x, y: spec.y };
     let tilt = 0;
     if (restingOn) {
@@ -316,6 +340,12 @@ export class LabEngine {
     }
     const at = toMatter(centre);
     const options = { frictionAir: 0, angle: -tilt };
+    if (spec.kind === "rocket") {
+      // Upright and never turning: infinite inertia locks the rotation.
+      const rocket = Matter.Bodies.rectangle(at.x, at.y, ROCKET_WIDTH * PX, ROCKET_HEIGHT * PX, { frictionAir: 0, friction: 1, restitution: 0, inertia: Infinity });
+      Matter.Body.setMass(rocket, spec.dryMass + spec.fuelMass);
+      return rocket;
+    }
     const body =
       spec.kind === "ball"
         ? Matter.Bodies.circle(at.x, at.y, spec.radius * PX, options)

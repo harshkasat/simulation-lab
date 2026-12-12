@@ -7,6 +7,7 @@ import { LabEngine } from "../physics/LabEngine";
 import type { ThingSpec } from "../physics/things";
 import { BELOW_ZERO, WorldPainter } from "../WorldPainter";
 import { useBench } from "./bench";
+import { useFresh } from "./highlight";
 import { thingParts, toThingSpec } from "./things";
 
 /** Instruments are read every frame; the screen numbers refresh every this many frames. */
@@ -27,6 +28,7 @@ function WorldView({ props }: { props: z.infer<typeof worldProps> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(true);
   const running = playing && !isStreaming;
+  const fresh = useFresh("World");
 
   const gravity = props.gravity ?? 9.8;
   const view = useMemo(
@@ -89,7 +91,7 @@ function WorldView({ props }: { props: z.infer<typeof worldProps> }) {
   };
 
   return (
-    <figure className="lab-world">
+    <figure className={`lab-world${fresh}`}>
       <canvas
         ref={canvasRef}
         className="lab-world__canvas"

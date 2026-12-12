@@ -34,6 +34,17 @@ const startNote =
 const schemas = {
   Ball: z.object({ id, mass, radius: size(1).optional(), ...movingProps }),
   Block: z.object({ id, mass, width: size(3).optional(), height: size(3).optional(), ...movingProps }),
+  Rocket: z.object({
+    id,
+    dryMass: z.number().min(0.5).max(1000),
+    fuelMass: z.number().min(0).max(1000),
+    thrust: z.number().min(0).max(50000),
+    burnRate: z.number().min(0.05).max(100),
+    on: z.string().optional(),
+    along: z.number().min(0).default(0),
+    x: z.number().default(0),
+    y: z.number().default(0),
+  }),
   Ground: z.object({ id, y: z.number().default(0) }),
   Ramp: z.object({ id, x: z.number(), y: z.number(), length: z.number().min(0.5).max(30), angle: z.number().min(0).max(80) }),
   Wall: z.object({ id, x: z.number(), y: z.number(), width: size(30), height: size(30) }),
@@ -70,6 +81,20 @@ export const Block = defineComponent({
     "A rectangular block that slides with textbook friction (friction force = friction x normal force). " +
     `mass in kg, width and height in m. ${sizeNote} ${startNote}`,
   props: schemas.Block,
+  component: drawsNothing,
+});
+
+export const Rocket = defineComponent({
+  name: "Rocket",
+  description:
+    "A rocket (1.2 m tall) that stands upright and fires its engine from the start. While fuel remains the " +
+    "engine pushes up with `thrust` newtons and burns `burnRate` kg of fuel each second, so the rocket gets " +
+    "lighter and speeds up more and more; after burnout it coasts up, then falls. dryMass: kg without fuel. " +
+    "fuelMass: kg of fuel. It only lifts off when thrust is more than its weight, 9.8 x (dryMass + fuelMass) " +
+    "on Earth. on: id of the Ground to stand on, `along` m from its left end (always use `on`). The view " +
+    "follows it upwards, so it may fly far above the World's height. Use it for rockets, launches, jetpacks " +
+    "and anything pushed by an engine. Meters read its base: height is 0 on the ground.",
+  props: schemas.Rocket,
   component: drawsNothing,
 });
 
@@ -116,7 +141,7 @@ export const Spring = defineComponent({
   component: drawsNothing,
 });
 
-export const thingParts = [Ball, Block, Ground, Ramp, Wall, Rope, Spring];
+export const thingParts = [Ball, Block, Rocket, Ground, Ramp, Wall, Rope, Spring];
 
 /** Turn one child of a World into a thing spec, or null while it is incomplete or not a thing. */
 export function toThingSpec(node: unknown): ThingSpec | null {

@@ -4,6 +4,7 @@ import { defineComponent } from "@openuidev/react-lang";
 import { z } from "zod";
 import { QUANTITIES, QUANTITY_NAMES } from "../measure/quantities";
 import { formatValue, useMeasurement } from "./bench";
+import { useFresh } from "./highlight";
 
 const meterProps = z.object({
   label: z.string(),
@@ -14,8 +15,9 @@ const meterProps = z.object({
 
 function MeterView({ props }: { props: z.infer<typeof meterProps> }) {
   const value = useMeasurement(props.body, props.quantity);
+  const fresh = useFresh(props.label);
   return (
-    <div className="lab-meter">
+    <div className={`lab-meter${fresh}`}>
       <span className="lab-meter__label">{props.label}</span>
       <span className="lab-meter__value">
         {formatValue(value)}
@@ -31,8 +33,8 @@ export const Meter = defineComponent({
   description:
     "An instrument that measures the running simulation (not a formula). body: id of the Ball or Block " +
     "to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), " +
-    "potentialEnergy (J, relative to y = 0) or period (s for one full back-and-forth, detected from the " +
-    "motion). unit is only needed to override the default.",
+    "potentialEnergy (J, relative to y = 0), period (s for one full back-and-forth, detected from the " +
+    "motion), maxHeight (m, the highest point reached since the start) or fuel (kg of fuel left in a Rocket). unit is only needed to override the default.",
   props: meterProps,
   component: MeterView,
 });

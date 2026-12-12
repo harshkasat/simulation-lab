@@ -1,4 +1,3 @@
-import { mergeStatements } from "@openuidev/lang-core";
 
 /** A recorded answer: the OpenUI Lang a model would write for this question. */
 export interface Recording {
@@ -37,8 +36,8 @@ massSlider = Slider("Mass of the bob", $mass, 0.5, 10, 0.5, "kg")
 lengthSlider = Slider("Length of the rope", $length, 0.4, 3, 0.05, "m")
 periodMeter = Meter("Time for one full swing", "bob", "period")
 speedMeter = Meter("Speed of the bob", "bob", "speed")
-prediction = PredictionCard("If you make the bob heavier, what happens to the time for one swing?", ["It takes longer", "It stays the same", "It gets quicker"], 1, $guess)
-challenge = Challenge("Make it swing exactly once every 2 seconds.", periodMeter, 2, 0.05)
+prediction = PredictionCard("If you make the bob heavier, what happens to the time for one swing?", ["It takes longer", "It stays the same", "It gets quicker"], 1, $guess, "Drag the mass of the bob up and down, and watch the time for one full swing.")
+challenge = Challenge("Make it swing exactly once every 2 seconds.", periodMeter, 2, 0.05, "The mass will not help here. Try the length of the rope.")
 takeaway = Takeaway("Mass does not matter: a heavy bob is pulled harder by gravity, but it is also harder to move, and the two cancel out. Only the length of the rope (and gravity) set the time for a swing. A longer rope swings slower.", $guess != null)`;
 
 const ramp = `root = Experiment("How steep must a ramp be before a block slides?", [world, angleSlider, frictionSlider, speedMeter, timeMeter, prediction, challenge, takeaway])
@@ -54,8 +53,8 @@ angleSlider = Slider("Steepness of the ramp", $angle, 5, 50, 1, "°")
 frictionSlider = Slider("Friction (0 = ice, 1 = rubber)", $friction, 0, 1, 0.05)
 speedMeter = Meter("Speed of the crate", "crate", "speed")
 timeMeter = Meter("Time since release", "crate", "time")
-prediction = PredictionCard("The crate is sliding down the ramp. Without touching the ramp, you make the surface much rougher. What happens next time?", ["The crate slides a bit slower", "The crate does not move at all", "Nothing changes"], 1, $guess)
-challenge = Challenge("Get the crate up to 5 m/s before it reaches the floor.", speedMeter, 5, 0.3)
+prediction = PredictionCard("The crate is sliding down the ramp. Without touching the ramp, you make the surface much rougher. What happens next time?", ["The crate slides a bit slower", "The crate does not move at all", "Nothing changes"], 1, $guess, "Slide the friction up towards rubber and watch what the crate does.")
+challenge = Challenge("Get the crate up to 5 m/s before it reaches the floor.", speedMeter, 5, 0.3, "Make the ramp steeper, or the surface more slippery.")
 takeaway = Takeaway("Gravity pulls the crate down the slope and friction holds it back. On a gentle ramp friction wins and the crate stays put; it only starts to slide when the ramp is steep enough. More friction needs a steeper ramp.", $guess != null)`;
 
 const launch = `root = Experiment("If you throw a ball twice as fast, does it go twice as high?", [world, heightGraph, speedSlider, angleSlider, heightMeter, speedMeter, prediction, challenge, takeaway])
@@ -71,8 +70,8 @@ speedSlider = Slider("Launch speed", $speed, 3, 10, 0.5, "m/s")
 angleSlider = Slider("Launch angle", $angle, 30, 90, 5, "°")
 heightMeter = Meter("Height of the ball", "ball", "height")
 speedMeter = Meter("Speed of the ball", "ball", "speed")
-prediction = PredictionCard("You throw the ball, then throw it again twice as fast. How much higher does the second throw go?", ["Twice as high", "Four times as high", "The same height"], 1, $guess)
-challenge = Challenge("Throw the ball higher than 4 m.", heightMeter, 4.2, 0.2)
+prediction = PredictionCard("You throw the ball, then throw it again twice as fast. How much higher does the second throw go?", ["Twice as high", "Four times as high", "The same height"], 1, $guess, "Try a launch speed of 4 m/s, then 8 m/s, and compare the top of the height graph each time.")
+challenge = Challenge("Throw the ball higher than 4 m.", heightMeter, 4.2, 0.2, "Throw it faster, and keep the launch angle near 90 degrees so it goes straight up.")
 takeaway = Takeaway("Four times as high. A ball thrown twice as fast takes twice as long to stop rising, and it is also moving twice as fast on the way, so it climbs four times as far. Height grows with the square of the launch speed.", $guess != null)`;
 
 const collision = `root = Experiment("What happens when a heavy ball hits a light one?", [world, massASlider, massBSlider, speedSlider, stickyToggle, speedA, speedB, prediction, challenge, takeaway])
@@ -93,8 +92,8 @@ speedSlider = Slider("Launch speed of ball a", $speed, 1, 6, 0.5, "m/s")
 stickyToggle = Toggle("Sticky balls (no bounce)", $sticky)
 speedA = Meter("Speed of ball a", "a", "speed")
 speedB = Meter("Speed of ball b", "b", "speed")
-prediction = PredictionCard("A heavy ball rolls into a lighter ball that is standing still. After the hit, which ball moves faster?", ["Ball a, the heavy one", "Ball b, the light one", "They move at the same speed"], 1, $guess)
-challenge = Challenge("Make ball b shoot off at exactly 4 m/s from the first hit.", speedB, 4, 0.15)
+prediction = PredictionCard("A heavy ball rolls into a lighter ball that is standing still. After the hit, which ball moves faster?", ["Ball a, the heavy one", "Ball b, the light one", "They move at the same speed"], 1, $guess, "Press Restart and read both speed meters just after the hit.")
+challenge = Challenge("Make ball b shoot off at exactly 4 m/s from the first hit.", speedB, 4, 0.15, "Try the launch speed of ball a first: a gentler push gives a gentler hit.")
 takeaway = Takeaway("The light ball shoots off faster than the heavy ball was going. The heavy ball barely slows down, so the light one has to speed up a lot for the two together to keep the same total push (momentum). With equal masses the first ball stops dead and hands over all its speed.", $guess != null)`;
 
 const spring = `root = Experiment("Does a heavier weight bounce slower on a spring?", [world, heightGraph, massSlider, stiffnessSlider, periodMeter, speedMeter, prediction, challenge, takeaway])
@@ -109,8 +108,8 @@ massSlider = Slider("Mass of the weight", $mass, 0.5, 2, 0.1, "kg")
 stiffnessSlider = Slider("Stiffness of the spring", $stiffness, 15, 60, 5, "N/m")
 periodMeter = Meter("Time for one bounce", "weight", "period")
 speedMeter = Meter("Speed of the weight", "weight", "speed")
-prediction = PredictionCard("If you hang a heavier weight on the spring, what happens to the time for one bounce?", ["It takes longer", "It stays the same", "It gets quicker"], 0, $guess)
-challenge = Challenge("Make the weight bounce exactly once every second.", periodMeter, 1, 0.03)
+prediction = PredictionCard("If you hang a heavier weight on the spring, what happens to the time for one bounce?", ["It takes longer", "It stays the same", "It gets quicker"], 0, $guess, "Make the weight heavier and watch the time for one bounce.")
+challenge = Challenge("Make the weight bounce exactly once every second.", periodMeter, 1, 0.03, "A stiffer spring bounces quicker. Try the stiffness of the spring.")
 takeaway = Takeaway("Yes: a heavier weight bounces slower, because the same spring has more to move. A stiffer spring pulls harder and makes it bounce quicker. Unlike a pendulum, gravity does not change the timing at all.", $guess != null)`;
 
 const interest = `root = Experiment("How fast does money grow with compound interest?", [curve, principalSlider, rateSlider, yearsSlider, finalAmount, prediction, challenge, takeaway])
@@ -125,15 +124,26 @@ principalSlider = Slider("Money you start with", $principal, 100, 5000, 100, "$"
 rateSlider = Slider("Interest rate per year", $rate, 0, 15, 0.5, "%")
 yearsSlider = Slider("Years you wait", $years, 1, 50, 1, "years")
 finalAmount = Readout("Amount at the end", $principal * @Pow(1 + $rate / 100, $years), "$")
-prediction = PredictionCard("Suppose money grows at 5% a year. Roughly how long until it has doubled?", ["About 7 years", "About 14 years", "About 20 years"], 1, $guess)
-challenge = Challenge("Start with $1,000 and turn it into $10,000.", finalAmount, 10000, 300)
+prediction = PredictionCard("Suppose money grows at 5% a year. Roughly how long until it has doubled?", ["About 7 years", "About 14 years", "About 20 years"], 1, $guess, "Keep the rate at 5% and move the years slider until the amount at the end is twice what you started with.")
+challenge = Challenge("Start with $1,000 and turn it into $10,000.", finalAmount, 10000, 300, "Waiting longer helps, and so does a higher rate. Try the years slider first.")
 takeaway = Takeaway("About 14 years. Each year you earn interest on last year's interest too, so the curve bends upwards instead of rising in a straight line. A handy rule: money doubles in about 72 divided by the interest rate years.", $guess != null)`;
 
-// A question the parts cannot simulate: one sentence says so, then the nearest experiment runs.
-const rocket = mergeStatements(
-  launch,
-  `root = Experiment("How does a rocket get to space?", [world, heightGraph, speedSlider, angleSlider, heightMeter, speedMeter, prediction, challenge, takeaway], "I cannot simulate rocket engines or orbits with these lab parts, so here is the nearest experiment: throw a ball and see how launch speed decides how high it gets.")`,
-);
+const rocket = `root = Experiment("How does a rocket get to space?", [world, heightGraph, thrustSlider, fuelSlider, heightMeter, peakMeter, fuelMeter, prediction, challenge, takeaway])
+$thrust = 150
+$fuel = 4
+$guess = null
+world = World([pad, rocket], 9.8, 12, 8)
+pad = Ground("pad")
+rocket = Rocket("rocket", 10, $fuel, $thrust, 1, "pad", 6)
+heightGraph = Graph("Height of the rocket", "rocket", "height", 14)
+thrustSlider = Slider("Engine thrust (push)", $thrust, 50, 400, 10, "N")
+fuelSlider = Slider("Fuel on board", $fuel, 1, 12, 0.5, "kg")
+heightMeter = Meter("Height now", "rocket", "height")
+peakMeter = Meter("Highest point so far", "rocket", "maxHeight")
+fuelMeter = Meter("Fuel left", "rocket", "fuel")
+prediction = PredictionCard("The engine pushes up with a fixed force. Suppose you load so much fuel that the rocket weighs more than the engine can push. What happens at launch?", ["It lifts off, just more slowly", "It sits on the pad burning fuel until it is light enough", "It never moves at all"], 1, $guess, "Slide the fuel on board all the way up, then watch the height and the fuel left from the moment of launch.")
+challenge = Challenge("Fly the rocket to a highest point of 60 m.", peakMeter, 60, 3, "A stronger engine does it. Raise the thrust a step at a time and watch the highest point.")
+takeaway = Takeaway("A rocket only leaves the ground when its engine pushes up harder than gravity pulls it down. As the fuel burns the rocket gets lighter, so the same push speeds it up more and more. More fuel gives a longer burn, but fuel is heavy: the engine must first lift all the fuel it has not burnt yet. That is why a real space rocket is about nine tenths fuel when it leaves the pad.", $guess != null)`;
 
 const onTheMoon = (worldStatement: string): FollowUp => ({
   question: "What about on the Moon?",
@@ -211,8 +221,15 @@ export const recordings: Recording[] = [
   {
     id: "rocket",
     question: "How does a rocket get to space?",
-    keywords: ["rocket", "space", "orbit"],
+    keywords: ["rocket", "space", "launch pad", "lift off", "liftoff", "jetpack", "thrust", "fuel"],
     program: rocket,
-    followUps: [],
+    followUps: [
+      onTheMoon(`world = World([pad, rocket], 1.62, 12, 8)`),
+      {
+        question: "Carry a heavier payload",
+        keywords: ["payload", "heavier", "cargo", "astronaut"],
+        patch: `rocket = Rocket("rocket", 16, $fuel, $thrust, 1, "pad", 6)`,
+      },
+    ],
   },
 ];

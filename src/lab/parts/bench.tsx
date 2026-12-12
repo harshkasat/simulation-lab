@@ -34,6 +34,8 @@ export function useMeasurement(body: string, quantity: QuantityName): number | n
 export function formatValue(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "–";
   const size = Math.abs(value);
+  // A body resting a hair below zero reads as zero, not "-0.00".
+  if (size < 0.005) return "0.00";
   if (size >= 10000) return Math.round(value).toLocaleString("en-US");
   if (size >= 100) return value.toFixed(1);
   return value.toFixed(2);
