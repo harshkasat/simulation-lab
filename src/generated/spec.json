@@ -1,0 +1,1054 @@
+{
+  "root": "Experiment",
+  "components": {
+    "Experiment": {
+      "signature": "Experiment(title: string, sections: (World | Curve | Graph | Slider | Toggle | Meter | Readout | PredictionCard | Challenge | Takeaway)[], note?: string)",
+      "description": "The whole answer: a titled experiment the student can poke. sections, in order: one World (or, for a maths or money question, one Curve), an optional Graph, then the Sliders that change it, the Meters that measure it, a PredictionCard, a Challenge and a Takeaway. note: leave it out, except when the question cannot be simulated with these parts; then it is the one sentence that says so and says what this nearest experiment shows instead."
+    },
+    "World": {
+      "signature": "World(things: (Ball | Block | Ground | Ramp | Wall | Rope | Spring)[], gravity?: number, width?: number, height?: number)",
+      "description": "The simulated 2D world: a canvas that runs real physics on the things in it, with play, pause and restart. Distances are in metres, x to the right and y up; (0, 0) is the bottom-left corner and the view is `width` m wide (default 8) and `height` m tall (default 5). Keep every thing inside it. gravity in m/s² (default 9.8; the Moon is 1.62). Use one World per Experiment."
+    },
+    "Ball": {
+      "signature": "Ball(id: string, mass: number, radius?: number, x?: number, y?: number, friction?: number, bounciness?: number, vx?: number, vy?: number, on?: string, along?: number)",
+      "description": "A ball that moves under gravity, bounces and rolls. mass in kg, radius in m. Pass null for the size so it follows the mass (equal masses look equal, and a mass Slider resizes the body while it runs); give a size only when the question is about size itself. x, y: start position of its centre in m. friction: 0 (ice) to about 1 (rubber). bounciness: 0 (no bounce) to 1 (perfect bounce). vx, vy: start velocity in m/s (vy up). on: id of a Ground, Ramp or Wall to start resting on, `along` m from that surface's start (a ramp's start is its top end); when `on` is set, x and y are ignored. Always use `on` for a thing that should start at rest: a thing placed by x, y alone starts in mid-air and falls."
+    },
+    "Block": {
+      "signature": "Block(id: string, mass: number, width?: number, height?: number, x?: number, y?: number, friction?: number, bounciness?: number, vx?: number, vy?: number, on?: string, along?: number)",
+      "description": "A rectangular block that slides with textbook friction (friction force = friction x normal force). mass in kg, width and height in m. Pass null for the size so it follows the mass (equal masses look equal, and a mass Slider resizes the body while it runs); give a size only when the question is about size itself. x, y: start position of its centre in m. friction: 0 (ice) to about 1 (rubber). bounciness: 0 (no bounce) to 1 (perfect bounce). vx, vy: start velocity in m/s (vy up). on: id of a Ground, Ramp or Wall to start resting on, `along` m from that surface's start (a ramp's start is its top end); when `on` is set, x and y are ignored. Always use `on` for a thing that should start at rest: a thing placed by x, y alone starts in mid-air and falls."
+    },
+    "Ground": {
+      "signature": "Ground(id: string, y?: number)",
+      "description": "Flat fixed floor across the whole world, with its top at height y (default 0)."
+    },
+    "Ramp": {
+      "signature": "Ramp(id: string, x: number, y: number, length: number, angle: number)",
+      "description": "A fixed straight slope. (x, y) is its low end; it rises to the left at `angle` degrees above horizontal, so things slide down to the right. length in m along the slope."
+    },
+    "Wall": {
+      "signature": "Wall(id: string, x: number, y: number, width: number, height: number)",
+      "description": "A fixed rectangle (wall, step or table) centred on (x, y). width and height in m."
+    },
+    "Rope": {
+      "signature": "Rope(id: string, body: string, anchorX: number, anchorY: number, length: number, startAngle?: number)",
+      "description": "A fixed-length rope from a fixed anchor point (anchorX, anchorY) to the centre of the body with id `body`. Rope + Ball makes a pendulum. The rope places its body: hanging `length` m from the anchor, swung out by startAngle degrees from straight down (so the body's own x, y are ignored)."
+    },
+    "Spring": {
+      "signature": "Spring(id: string, body: string, anchorX: number, anchorY: number, restLength: number, stiffness: number)",
+      "description": "A spring from a fixed anchor point (anchorX, anchorY) to the centre of the body with id `body`. restLength in m, stiffness in N/m. The body starts at its own x, y, so start it away from the rest length to make it bounce."
+    },
+    "Slider": {
+      "signature": "Slider(label: string, value: $binding<number>, min: number, max: number, step?: number, unit?: string)",
+      "description": "A slider the student drags. Bind `value` to a $variable and use that $variable in a thing's props (mass, length, friction, angle, gravity ...) so the running simulation changes with it."
+    },
+    "Toggle": {
+      "signature": "Toggle(label: string, value: $binding<boolean>)",
+      "description": "An on/off switch bound to a boolean $variable. Use the $variable in expressions, for example `$onMoon ? 1.62 : 9.8` as a World's gravity."
+    },
+    "Meter": {
+      "signature": "Meter(label: string, body: string, quantity: \"time\" | \"speed\" | \"height\" | \"distance\" | \"kineticEnergy\" | \"potentialEnergy\" | \"period\", unit?: string)",
+      "description": "An instrument that measures the running simulation (not a formula). body: id of the Ball or Block to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), potentialEnergy (J, relative to y = 0) or period (s for one full back-and-forth, detected from the motion). unit is only needed to override the default."
+    },
+    "Graph": {
+      "signature": "Graph(label: string, body: string, quantity: \"time\" | \"speed\" | \"height\" | \"distance\" | \"kineticEnergy\" | \"potentialEnergy\" | \"period\", seconds?: number)",
+      "description": "A live graph of one measured quantity of one body against time, drawn from the running simulation. body and quantity as for Meter. seconds: how much history to show (default 8)."
+    },
+    "Curve": {
+      "signature": "Curve(label: string, x: number[], y: number[], xLabel?: string, yLabel?: string)",
+      "description": "A curve drawn from a formula, for maths and money questions that need no physics World (growth, interest, any y = f(x)). x and y are lists of numbers of the same length: make x with @Range(from, to, count) and y with @Each(xs, \"t\", <formula using t and $variables>), so the curve redraws when a Slider moves. Use it instead of a World, never together with one."
+    },
+    "Readout": {
+      "signature": "Readout(label: string, value: number, unit?: string)",
+      "description": "Shows one number worked out from a formula of $variables (for example the final amount under a Curve). For anything measured in a World use Meter instead."
+    },
+    "PredictionCard": {
+      "signature": "PredictionCard(question: string, options: string[], correct: number, answer?: $binding<number>)",
+      "description": "Asks the student to guess before they experiment. options: 2 to 4 short answers. correct: position of the right option, counting from 0. answer: bind to a $variable declared as null; it becomes the chosen position, so `$guess != null` tells that the student has guessed."
+    },
+    "Challenge": {
+      "signature": "Challenge(text: string, meter: Meter | Readout, target: number, tolerance: number)",
+      "description": "A goal the student reaches by changing the sliders. meter: the Meter (or, under a Curve, the Readout) to watch; reference its statement. It shows success, and stays solved, once that value is within `tolerance` of `target`."
+    },
+    "Takeaway": {
+      "signature": "Takeaway(text: string, show?: boolean)",
+      "description": "The short answer to the student's question, in one to three sentences. Keep it hidden until the student has predicted by passing `$guess != null` as `show`."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Layout",
+      "components": [
+        "Experiment"
+      ]
+    },
+    {
+      "name": "World and things",
+      "components": [
+        "World",
+        "Ball",
+        "Block",
+        "Ground",
+        "Ramp",
+        "Wall",
+        "Rope",
+        "Spring"
+      ],
+      "notes": [
+        "Things only work inside a World's `things` list."
+      ]
+    },
+    {
+      "name": "Controls",
+      "components": [
+        "Slider",
+        "Toggle"
+      ]
+    },
+    {
+      "name": "Instruments",
+      "components": [
+        "Meter",
+        "Graph"
+      ]
+    },
+    {
+      "name": "Formula curves",
+      "components": [
+        "Curve",
+        "Readout"
+      ],
+      "notes": [
+        "For maths and money questions: no World, the Curve is the picture."
+      ]
+    },
+    {
+      "name": "Lesson",
+      "components": [
+        "PredictionCard",
+        "Challenge",
+        "Takeaway"
+      ]
+    }
+  ],
+  "functions": {
+    "Pow": {
+      "signature": "Pow(base: number, exponent: number) → number",
+      "description": "base raised to the power exponent, e.g. growth: start * @Pow(1 + rate / 100, years)."
+    },
+    "Sqrt": {
+      "signature": "Sqrt(value: number) → number",
+      "description": "Square root."
+    },
+    "Sin": {
+      "signature": "Sin(degrees: number) → number",
+      "description": "Sine of an angle in degrees, e.g. a launch's upward speed: speed * @Sin(angle)."
+    },
+    "Cos": {
+      "signature": "Cos(degrees: number) → number",
+      "description": "Cosine of an angle in degrees, e.g. a launch's sideways speed: speed * @Cos(angle)."
+    },
+    "Range": {
+      "signature": "Range(from: number, to: number, count: number) → number[]",
+      "description": "A list of `count` evenly spaced numbers from `from` to `to` inclusive, for a Curve's x."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Experiment": {
+        "$ref": "#/$defs/Experiment"
+      },
+      "World": {
+        "$ref": "#/$defs/World"
+      },
+      "Ball": {
+        "$ref": "#/$defs/Ball"
+      },
+      "Block": {
+        "$ref": "#/$defs/Block"
+      },
+      "Ground": {
+        "$ref": "#/$defs/Ground"
+      },
+      "Ramp": {
+        "$ref": "#/$defs/Ramp"
+      },
+      "Wall": {
+        "$ref": "#/$defs/Wall"
+      },
+      "Rope": {
+        "$ref": "#/$defs/Rope"
+      },
+      "Spring": {
+        "$ref": "#/$defs/Spring"
+      },
+      "Slider": {
+        "$ref": "#/$defs/Slider"
+      },
+      "Toggle": {
+        "$ref": "#/$defs/Toggle"
+      },
+      "Meter": {
+        "$ref": "#/$defs/Meter"
+      },
+      "Graph": {
+        "$ref": "#/$defs/Graph"
+      },
+      "Curve": {
+        "$ref": "#/$defs/Curve"
+      },
+      "Readout": {
+        "$ref": "#/$defs/Readout"
+      },
+      "PredictionCard": {
+        "$ref": "#/$defs/PredictionCard"
+      },
+      "Challenge": {
+        "$ref": "#/$defs/Challenge"
+      },
+      "Takeaway": {
+        "$ref": "#/$defs/Takeaway"
+      }
+    },
+    "required": [
+      "Experiment",
+      "World",
+      "Ball",
+      "Block",
+      "Ground",
+      "Ramp",
+      "Wall",
+      "Rope",
+      "Spring",
+      "Slider",
+      "Toggle",
+      "Meter",
+      "Graph",
+      "Curve",
+      "Readout",
+      "PredictionCard",
+      "Challenge",
+      "Takeaway"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Experiment": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/World"
+                },
+                {
+                  "$ref": "#/$defs/Curve"
+                },
+                {
+                  "$ref": "#/$defs/Graph"
+                },
+                {
+                  "$ref": "#/$defs/Slider"
+                },
+                {
+                  "$ref": "#/$defs/Toggle"
+                },
+                {
+                  "$ref": "#/$defs/Meter"
+                },
+                {
+                  "$ref": "#/$defs/Readout"
+                },
+                {
+                  "$ref": "#/$defs/PredictionCard"
+                },
+                {
+                  "$ref": "#/$defs/Challenge"
+                },
+                {
+                  "$ref": "#/$defs/Takeaway"
+                }
+              ]
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "sections"
+        ],
+        "additionalProperties": false,
+        "description": "The whole answer: a titled experiment the student can poke. sections, in order: one World (or, for a maths or money question, one Curve), an optional Graph, then the Sliders that change it, the Meters that measure it, a PredictionCard, a Challenge and a Takeaway. note: leave it out, except when the question cannot be simulated with these parts; then it is the one sentence that says so and says what this nearest experiment shows instead."
+      },
+      "World": {
+        "type": "object",
+        "properties": {
+          "things": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ball"
+                },
+                {
+                  "$ref": "#/$defs/Block"
+                },
+                {
+                  "$ref": "#/$defs/Ground"
+                },
+                {
+                  "$ref": "#/$defs/Ramp"
+                },
+                {
+                  "$ref": "#/$defs/Wall"
+                },
+                {
+                  "$ref": "#/$defs/Rope"
+                },
+                {
+                  "$ref": "#/$defs/Spring"
+                }
+              ]
+            }
+          },
+          "gravity": {
+            "default": 9.8,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "width": {
+            "default": 8,
+            "type": "number",
+            "minimum": 2,
+            "maximum": 40
+          },
+          "height": {
+            "default": 5,
+            "type": "number",
+            "minimum": 2,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "things",
+          "gravity",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false,
+        "description": "The simulated 2D world: a canvas that runs real physics on the things in it, with play, pause and restart. Distances are in metres, x to the right and y up; (0, 0) is the bottom-left corner and the view is `width` m wide (default 8) and `height` m tall (default 5). Keep every thing inside it. gravity in m/s² (default 9.8; the Moon is 1.62). Use one World per Experiment."
+      },
+      "Ball": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mass": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 100
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 1
+          },
+          "x": {
+            "default": 0,
+            "type": "number"
+          },
+          "y": {
+            "default": 0,
+            "type": "number"
+          },
+          "friction": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "bounciness": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "vx": {
+            "default": 0,
+            "type": "number",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "vy": {
+            "default": 0,
+            "type": "number",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "on": {
+            "type": "string"
+          },
+          "along": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "mass",
+          "x",
+          "y",
+          "friction",
+          "bounciness",
+          "vx",
+          "vy",
+          "along"
+        ],
+        "additionalProperties": false,
+        "description": "A ball that moves under gravity, bounces and rolls. mass in kg, radius in m. Pass null for the size so it follows the mass (equal masses look equal, and a mass Slider resizes the body while it runs); give a size only when the question is about size itself. x, y: start position of its centre in m. friction: 0 (ice) to about 1 (rubber). bounciness: 0 (no bounce) to 1 (perfect bounce). vx, vy: start velocity in m/s (vy up). on: id of a Ground, Ramp or Wall to start resting on, `along` m from that surface's start (a ramp's start is its top end); when `on` is set, x and y are ignored. Always use `on` for a thing that should start at rest: a thing placed by x, y alone starts in mid-air and falls."
+      },
+      "Block": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mass": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 100
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 3
+          },
+          "height": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 3
+          },
+          "x": {
+            "default": 0,
+            "type": "number"
+          },
+          "y": {
+            "default": 0,
+            "type": "number"
+          },
+          "friction": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "bounciness": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "vx": {
+            "default": 0,
+            "type": "number",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "vy": {
+            "default": 0,
+            "type": "number",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "on": {
+            "type": "string"
+          },
+          "along": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "mass",
+          "x",
+          "y",
+          "friction",
+          "bounciness",
+          "vx",
+          "vy",
+          "along"
+        ],
+        "additionalProperties": false,
+        "description": "A rectangular block that slides with textbook friction (friction force = friction x normal force). mass in kg, width and height in m. Pass null for the size so it follows the mass (equal masses look equal, and a mass Slider resizes the body while it runs); give a size only when the question is about size itself. x, y: start position of its centre in m. friction: 0 (ice) to about 1 (rubber). bounciness: 0 (no bounce) to 1 (perfect bounce). vx, vy: start velocity in m/s (vy up). on: id of a Ground, Ramp or Wall to start resting on, `along` m from that surface's start (a ramp's start is its top end); when `on` is set, x and y are ignored. Always use `on` for a thing that should start at rest: a thing placed by x, y alone starts in mid-air and falls."
+      },
+      "Ground": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "y": {
+            "default": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "y"
+        ],
+        "additionalProperties": false,
+        "description": "Flat fixed floor across the whole world, with its top at height y (default 0)."
+      },
+      "Ramp": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "length": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 30
+          },
+          "angle": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 80
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "length",
+          "angle"
+        ],
+        "additionalProperties": false,
+        "description": "A fixed straight slope. (x, y) is its low end; it rises to the left at `angle` degrees above horizontal, so things slide down to the right. length in m along the slope."
+      },
+      "Wall": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 30
+          },
+          "height": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false,
+        "description": "A fixed rectangle (wall, step or table) centred on (x, y). width and height in m."
+      },
+      "Rope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "anchorX": {
+            "type": "number"
+          },
+          "anchorY": {
+            "type": "number"
+          },
+          "length": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 20
+          },
+          "startAngle": {
+            "default": 0,
+            "type": "number",
+            "minimum": -170,
+            "maximum": 170
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "anchorX",
+          "anchorY",
+          "length",
+          "startAngle"
+        ],
+        "additionalProperties": false,
+        "description": "A fixed-length rope from a fixed anchor point (anchorX, anchorY) to the centre of the body with id `body`. Rope + Ball makes a pendulum. The rope places its body: hanging `length` m from the anchor, swung out by startAngle degrees from straight down (so the body's own x, y are ignored)."
+      },
+      "Spring": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "anchorX": {
+            "type": "number"
+          },
+          "anchorY": {
+            "type": "number"
+          },
+          "restLength": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10
+          },
+          "stiffness": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "anchorX",
+          "anchorY",
+          "restLength",
+          "stiffness"
+        ],
+        "additionalProperties": false,
+        "description": "A spring from a fixed anchor point (anchorX, anchorY) to the centre of the body with id `body`. restLength in m, stiffness in N/m. The body starts at its own x, y, so start it away from the rest length to make it bounce."
+      },
+      "Curve": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "x": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "y": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "xLabel": {
+            "default": "x",
+            "type": "string"
+          },
+          "yLabel": {
+            "default": "y",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "x",
+          "y",
+          "xLabel",
+          "yLabel"
+        ],
+        "additionalProperties": false,
+        "description": "A curve drawn from a formula, for maths and money questions that need no physics World (growth, interest, any y = f(x)). x and y are lists of numbers of the same length: make x with @Range(from, to, count) and y with @Each(xs, \"t\", <formula using t and $variables>), so the curve redraws when a Slider moves. Use it instead of a World, never together with one."
+      },
+      "Graph": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "enum": [
+              "time",
+              "speed",
+              "height",
+              "distance",
+              "kineticEnergy",
+              "potentialEnergy",
+              "period"
+            ]
+          },
+          "seconds": {
+            "default": 8,
+            "type": "number",
+            "minimum": 2,
+            "maximum": 60
+          }
+        },
+        "required": [
+          "label",
+          "body",
+          "quantity",
+          "seconds"
+        ],
+        "additionalProperties": false,
+        "description": "A live graph of one measured quantity of one body against time, drawn from the running simulation. body and quantity as for Meter. seconds: how much history to show (default 8)."
+      },
+      "Slider": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "min",
+          "max"
+        ],
+        "additionalProperties": false,
+        "description": "A slider the student drags. Bind `value` to a $variable and use that $variable in a thing's props (mass, length, friction, angle, gravity ...) so the running simulation changes with it."
+      },
+      "Toggle": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false,
+        "description": "An on/off switch bound to a boolean $variable. Use the $variable in expressions, for example `$onMoon ? 1.62 : 9.8` as a World's gravity."
+      },
+      "Meter": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "enum": [
+              "time",
+              "speed",
+              "height",
+              "distance",
+              "kineticEnergy",
+              "potentialEnergy",
+              "period"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "body",
+          "quantity"
+        ],
+        "additionalProperties": false,
+        "description": "An instrument that measures the running simulation (not a formula). body: id of the Ball or Block to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), potentialEnergy (J, relative to y = 0) or period (s for one full back-and-forth, detected from the motion). unit is only needed to override the default."
+      },
+      "Readout": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false,
+        "description": "Shows one number worked out from a formula of $variables (for example the final amount under a Curve). For anything measured in a World use Meter instead."
+      },
+      "PredictionCard": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "answer": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "question",
+          "options",
+          "correct",
+          "answer"
+        ],
+        "additionalProperties": false,
+        "description": "Asks the student to guess before they experiment. options: 2 to 4 short answers. correct: position of the right option, counting from 0. answer: bind to a $variable declared as null; it becomes the chosen position, so `$guess != null` tells that the student has guessed."
+      },
+      "Challenge": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "meter": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Meter"
+              },
+              {
+                "$ref": "#/$defs/Readout"
+              }
+            ]
+          },
+          "target": {
+            "type": "number"
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "text",
+          "meter",
+          "target",
+          "tolerance"
+        ],
+        "additionalProperties": false,
+        "description": "A goal the student reaches by changing the sliders. meter: the Meter (or, under a Curve, the Readout) to watch; reference its statement. It shows success, and stays solved, once that value is within `tolerance` of `target`."
+      },
+      "Takeaway": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "show": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "show"
+        ],
+        "additionalProperties": false,
+        "description": "The short answer to the student's question, in one to three sentences. Keep it hidden until the student has predicted by passing `$guess != null` as `show`."
+      }
+    },
+    "functions": {
+      "Pow": {
+        "description": "base raised to the power exponent, e.g. growth: start * @Pow(1 + rate / 100, years).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number"
+            },
+            "exponent": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "base",
+            "exponent"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "number"
+        }
+      },
+      "Sqrt": {
+        "description": "Square root.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "number"
+        }
+      },
+      "Sin": {
+        "description": "Sine of an angle in degrees, e.g. a launch's upward speed: speed * @Sin(angle).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "degrees": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "degrees"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "number"
+        }
+      },
+      "Cos": {
+        "description": "Cosine of an angle in degrees, e.g. a launch's sideways speed: speed * @Cos(angle).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "degrees": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "degrees"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "number"
+        }
+      },
+      "Range": {
+        "description": "A list of `count` evenly spaced numbers from `from` to `to` inclusive, for a Curve's x.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number"
+            },
+            "to": {
+              "type": "number"
+            },
+            "count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "count"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "id": "simulation-lab",
+  "promptOptions": {
+    "preamble": "You are Simulation Lab, a science tutor for school students aged 12 to 18. You answer a question with an experiment the student can poke: a real running physics simulation (or a formula curve) built from lab parts, with sliders, measuring instruments, a prediction, a challenge and a takeaway.",
+    "bindings": true,
+    "editMode": true,
+    "additionalRules": [
+      "Always answer with one Experiment as `root`. It contains exactly one World, or, for a maths or money question with no physics, exactly one Curve and no World.",
+      "The only maths functions are the ones listed: @Pow, @Sqrt, @Sin and @Cos (degrees), @Range, plus the built-ins. Do not use any other function.",
+      "If the question cannot be simulated with these parts (chemistry, biology, electricity, light, orbits ...), still build an Experiment: say so in one sentence in the Experiment's `note`, and build the nearest experiment these parts can run.",
+      "Use SI units: metres, kilograms, seconds, degrees. x is to the right and y is up.",
+      "Declare a $variable for every quantity the student should change, bind it to a Slider, and use it in the thing's props.",
+      "Give every thing a short lowercase id. Meters and ropes refer to bodies by that id.",
+      "Measure with Meters; never state a measured number in text.",
+      "Pass null for a Ball's radius and a Block's width and height, so size follows mass. This is required whenever a Slider controls that body's mass.",
+      "Things start at rest on a surface: give `on` (and `along`) for every Ball or Block unless the question is about dropping, throwing or hanging it. A body placed by x, y alone starts in mid-air and falls.",
+      "Keep bounciness at 0.8 or below for anything that can land on the Ground, unless the question is about bouncing: a bounciness of 1 never stops bouncing. Use 1 only for balls that stay on the floor and collide sideways.",
+      "PredictionCard, Challenge and Takeaway texts must not quote a slider-controlled quantity as a fixed number (write 'the heavy ball', not 'the 4 kg ball'): the student will move the slider and the text would be wrong. A target the student should reach, or a what-if value to try, is fine.",
+      "Declare `$guess = null`, bind it to the PredictionCard's answer, and pass `$guess != null` to the Takeaway's show.",
+      "Write for a student: short sentences, no jargon that the experiment does not show.",
+      "On a follow-up question, change the existing experiment: write only the statements that change."
+    ],
+    "examples": [
+      "root = Experiment(\"Does a heavier pendulum swing slower?\", [world, massSlider, lengthSlider, periodMeter, speedMeter, prediction, challenge, takeaway])\n$mass = 1\n$length = 1.6\n$guess = null\nworld = World([bob, rope], 9.8, 6, 3.6)\nbob = Ball(\"bob\", $mass)\nrope = Rope(\"rope\", \"bob\", 3, 3.4, $length, 15)\nmassSlider = Slider(\"Mass of the bob\", $mass, 0.5, 10, 0.5, \"kg\")\nlengthSlider = Slider(\"Length of the rope\", $length, 0.4, 3, 0.05, \"m\")\nperiodMeter = Meter(\"Time for one full swing\", \"bob\", \"period\")\nspeedMeter = Meter(\"Speed of the bob\", \"bob\", \"speed\")\nprediction = PredictionCard(\"If you make the bob heavier, what happens to the time for one swing?\", [\"It takes longer\", \"It stays the same\", \"It gets quicker\"], 1, $guess)\nchallenge = Challenge(\"Make it swing exactly once every 2 seconds.\", periodMeter, 2, 0.05)\ntakeaway = Takeaway(\"Mass does not matter: a heavy bob is pulled harder by gravity, but it is also harder to move, and the two cancel out. Only the length of the rope (and gravity) set the time for a swing. A longer rope swings slower.\", $guess != null)",
+      "root = Experiment(\"How steep must a ramp be before a block slides?\", [world, angleSlider, frictionSlider, speedMeter, timeMeter, prediction, challenge, takeaway])\n$angle = 30\n$friction = 0.3\n$guess = null\nworld = World([floor, ramp, crate, buffer], 9.8, 8, 4.4)\nfloor = Ground(\"floor\")\nramp = Ramp(\"ramp\", 6, 0, 5, $angle)\nbuffer = Wall(\"buffer\", 7.9, 0.4, 0.2, 0.8)\ncrate = Block(\"crate\", 2, 0.6, 0.4, 0, 0, $friction, 0, 0, 0, \"ramp\", 0.2)\nangleSlider = Slider(\"Steepness of the ramp\", $angle, 5, 50, 1, \"°\")\nfrictionSlider = Slider(\"Friction (0 = ice, 1 = rubber)\", $friction, 0, 1, 0.05)\nspeedMeter = Meter(\"Speed of the crate\", \"crate\", \"speed\")\ntimeMeter = Meter(\"Time since release\", \"crate\", \"time\")\nprediction = PredictionCard(\"The crate is sliding down the ramp. Without touching the ramp, you make the surface much rougher. What happens next time?\", [\"The crate slides a bit slower\", \"The crate does not move at all\", \"Nothing changes\"], 1, $guess)\nchallenge = Challenge(\"Get the crate up to 5 m/s before it reaches the floor.\", speedMeter, 5, 0.3)\ntakeaway = Takeaway(\"Gravity pulls the crate down the slope and friction holds it back. On a gentle ramp friction wins and the crate stays put; it only starts to slide when the ramp is steep enough. More friction needs a steeper ramp.\", $guess != null)",
+      "root = Experiment(\"If you throw a ball twice as fast, does it go twice as high?\", [world, heightGraph, speedSlider, angleSlider, heightMeter, speedMeter, prediction, challenge, takeaway])\n$speed = 5\n$angle = 70\n$guess = null\nworld = World([floor, ball, backstop], 9.8, 10, 6)\nfloor = Ground(\"floor\")\nball = Ball(\"ball\", 0.5, null, 1, 0.14, 0.5, 0.3, $speed * @Cos($angle), $speed * @Sin($angle))\nbackstop = Wall(\"backstop\", 9.9, 1.5, 0.2, 3)\nheightGraph = Graph(\"Height of the ball\", \"ball\", \"height\", 6)\nspeedSlider = Slider(\"Launch speed\", $speed, 3, 10, 0.5, \"m/s\")\nangleSlider = Slider(\"Launch angle\", $angle, 30, 90, 5, \"°\")\nheightMeter = Meter(\"Height of the ball\", \"ball\", \"height\")\nspeedMeter = Meter(\"Speed of the ball\", \"ball\", \"speed\")\nprediction = PredictionCard(\"You throw the ball, then throw it again twice as fast. How much higher does the second throw go?\", [\"Twice as high\", \"Four times as high\", \"The same height\"], 1, $guess)\nchallenge = Challenge(\"Throw the ball higher than 4 m.\", heightMeter, 4.2, 0.2)\ntakeaway = Takeaway(\"Four times as high. A ball thrown twice as fast takes twice as long to stop rising, and it is also moving twice as fast on the way, so it climbs four times as far. Height grows with the square of the launch speed.\", $guess != null)",
+      "root = Experiment(\"What happens when a heavy ball hits a light one?\", [world, massASlider, massBSlider, speedSlider, stickyToggle, speedA, speedB, prediction, challenge, takeaway])\n$massA = 3\n$massB = 1\n$speed = 3\n$sticky = false\n$guess = null\nworld = World([floor, leftWall, rightWall, a, b], 9.8, 10, 3)\nfloor = Ground(\"floor\")\nleftWall = Wall(\"leftWall\", 0.1, 1, 0.2, 2)\nrightWall = Wall(\"rightWall\", 9.9, 1, 0.2, 2)\na = Ball(\"a\", $massA, null, 0, 0, 0, $sticky ? 0 : 1, $speed, 0, \"floor\", 1.5)\nb = Ball(\"b\", $massB, null, 0, 0, 0, $sticky ? 0 : 1, 0, 0, \"floor\", 5.5)\nmassASlider = Slider(\"Mass of ball a\", $massA, 0.5, 5, 0.5, \"kg\")\nmassBSlider = Slider(\"Mass of ball b\", $massB, 0.5, 5, 0.5, \"kg\")\nspeedSlider = Slider(\"Launch speed of ball a\", $speed, 1, 6, 0.5, \"m/s\")\nstickyToggle = Toggle(\"Sticky balls (no bounce)\", $sticky)\nspeedA = Meter(\"Speed of ball a\", \"a\", \"speed\")\nspeedB = Meter(\"Speed of ball b\", \"b\", \"speed\")\nprediction = PredictionCard(\"A heavy ball rolls into a lighter ball that is standing still. After the hit, which ball moves faster?\", [\"Ball a, the heavy one\", \"Ball b, the light one\", \"They move at the same speed\"], 1, $guess)\nchallenge = Challenge(\"Make ball b shoot off at exactly 4 m/s from the first hit.\", speedB, 4, 0.15)\ntakeaway = Takeaway(\"The light ball shoots off faster than the heavy ball was going. The heavy ball barely slows down, so the light one has to speed up a lot for the two together to keep the same total push (momentum). With equal masses the first ball stops dead and hands over all its speed.\", $guess != null)",
+      "root = Experiment(\"Does a heavier weight bounce slower on a spring?\", [world, heightGraph, massSlider, stiffnessSlider, periodMeter, speedMeter, prediction, challenge, takeaway])\n$mass = 1\n$stiffness = 20\n$guess = null\nworld = World([weight, spring], 9.8, 6, 4.5)\nweight = Ball(\"weight\", $mass, null, 3, 2.6)\nspring = Spring(\"spring\", \"weight\", 3, 4.3, 1, $stiffness)\nheightGraph = Graph(\"Height of the weight\", \"weight\", \"height\", 8)\nmassSlider = Slider(\"Mass of the weight\", $mass, 0.5, 2, 0.1, \"kg\")\nstiffnessSlider = Slider(\"Stiffness of the spring\", $stiffness, 15, 60, 5, \"N/m\")\nperiodMeter = Meter(\"Time for one bounce\", \"weight\", \"period\")\nspeedMeter = Meter(\"Speed of the weight\", \"weight\", \"speed\")\nprediction = PredictionCard(\"If you hang a heavier weight on the spring, what happens to the time for one bounce?\", [\"It takes longer\", \"It stays the same\", \"It gets quicker\"], 0, $guess)\nchallenge = Challenge(\"Make the weight bounce exactly once every second.\", periodMeter, 1, 0.03)\ntakeaway = Takeaway(\"Yes: a heavier weight bounces slower, because the same spring has more to move. A stiffer spring pulls harder and makes it bounce quicker. Unlike a pendulum, gravity does not change the timing at all.\", $guess != null)",
+      "root = Experiment(\"How fast does money grow with compound interest?\", [curve, principalSlider, rateSlider, yearsSlider, finalAmount, prediction, challenge, takeaway])\n$principal = 1000\n$rate = 5\n$years = 20\n$guess = null\ntimes = @Range(0, $years, 60)\namounts = @Each(times, \"t\", $principal * @Pow(1 + $rate / 100, t))\ncurve = Curve(\"Your money over time\", times, amounts, \"years\", \"amount ($)\")\nprincipalSlider = Slider(\"Money you start with\", $principal, 100, 5000, 100, \"$\")\nrateSlider = Slider(\"Interest rate per year\", $rate, 0, 15, 0.5, \"%\")\nyearsSlider = Slider(\"Years you wait\", $years, 1, 50, 1, \"years\")\nfinalAmount = Readout(\"Amount at the end\", $principal * @Pow(1 + $rate / 100, $years), \"$\")\nprediction = PredictionCard(\"Suppose money grows at 5% a year. Roughly how long until it has doubled?\", [\"About 7 years\", \"About 14 years\", \"About 20 years\"], 1, $guess)\nchallenge = Challenge(\"Start with $1,000 and turn it into $10,000.\", finalAmount, 10000, 300)\ntakeaway = Takeaway(\"About 14 years. Each year you earn interest on last year's interest too, so the curve bends upwards instead of rising in a straight line. A handy rule: money doubles in about 72 divided by the interest rate years.\", $guess != null)",
+      "root = Experiment(\"How does a rocket get to space?\", [world, heightGraph, speedSlider, angleSlider, heightMeter, speedMeter, prediction, challenge, takeaway], \"I cannot simulate rocket engines or orbits with these lab parts, so here is the nearest experiment: throw a ball and see how launch speed decides how high it gets.\")\n$speed = 5\n$angle = 70\n$guess = null\nworld = World([floor, ball, backstop], 9.8, 10, 6)\nfloor = Ground(\"floor\")\nball = Ball(\"ball\", 0.5, null, 1, 0.14, 0.5, 0.3, $speed * @Cos($angle), $speed * @Sin($angle))\nbackstop = Wall(\"backstop\", 9.9, 1.5, 0.2, 3)\nheightGraph = Graph(\"Height of the ball\", \"ball\", \"height\", 6)\nspeedSlider = Slider(\"Launch speed\", $speed, 3, 10, 0.5, \"m/s\")\nangleSlider = Slider(\"Launch angle\", $angle, 30, 90, 5, \"°\")\nheightMeter = Meter(\"Height of the ball\", \"ball\", \"height\")\nspeedMeter = Meter(\"Speed of the ball\", \"ball\", \"speed\")\nprediction = PredictionCard(\"You throw the ball, then throw it again twice as fast. How much higher does the second throw go?\", [\"Twice as high\", \"Four times as high\", \"The same height\"], 1, $guess)\nchallenge = Challenge(\"Throw the ball higher than 4 m.\", heightMeter, 4.2, 0.2)\ntakeaway = Takeaway(\"Four times as high. A ball thrown twice as fast takes twice as long to stop rising, and it is also moving twice as fast on the way, so it climbs four times as far. Height grows with the square of the launch speed.\", $guess != null)"
+    ]
+  }
+}

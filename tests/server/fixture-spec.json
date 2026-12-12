@@ -1,0 +1,297 @@
+{
+  "root": "World",
+  "components": {
+    "World": {
+      "signature": "World(gravity: number, things: (Ball | Rope)[], panel: (Slider | Meter | PredictionCard | Challenge | Takeaway)[])",
+      "description": "The experiment: a physics world with its controls and cards"
+    },
+    "Ball": {
+      "signature": "Ball(mass: number, radius: number)",
+      "description": "A ball that falls, rolls and swings"
+    },
+    "Rope": {
+      "signature": "Rope(length: number)",
+      "description": "A rope that hangs a thing from a fixed point"
+    },
+    "Slider": {
+      "signature": "Slider(label: string, value: number, min: number, max: number)",
+      "description": "A control the student drags to set a $variable"
+    },
+    "Meter": {
+      "signature": "Meter(label: string, quantity: \"speed\" | \"period\" | \"energy\")",
+      "description": "Reads a live quantity from the running simulation"
+    },
+    "PredictionCard": {
+      "signature": "PredictionCard(question: string, options: string[], answer?: string)",
+      "description": "Asks the student to predict the outcome before the run"
+    },
+    "Challenge": {
+      "signature": "Challenge(goal: string, target: number)",
+      "description": "A goal the student reaches by changing a slider"
+    },
+    "Takeaway": {
+      "signature": "Takeaway(text: string, revealed?: boolean)",
+      "description": "The one-sentence lesson, shown after the prediction is answered"
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Things",
+      "components": [
+        "Ball",
+        "Rope"
+      ]
+    },
+    {
+      "name": "Panel",
+      "components": [
+        "Slider",
+        "Meter",
+        "PredictionCard",
+        "Challenge",
+        "Takeaway"
+      ]
+    }
+  ],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "World": {
+        "$ref": "#/$defs/World"
+      },
+      "Ball": {
+        "$ref": "#/$defs/Ball"
+      },
+      "Rope": {
+        "$ref": "#/$defs/Rope"
+      },
+      "Slider": {
+        "$ref": "#/$defs/Slider"
+      },
+      "Meter": {
+        "$ref": "#/$defs/Meter"
+      },
+      "PredictionCard": {
+        "$ref": "#/$defs/PredictionCard"
+      },
+      "Challenge": {
+        "$ref": "#/$defs/Challenge"
+      },
+      "Takeaway": {
+        "$ref": "#/$defs/Takeaway"
+      }
+    },
+    "required": [
+      "World",
+      "Ball",
+      "Rope",
+      "Slider",
+      "Meter",
+      "PredictionCard",
+      "Challenge",
+      "Takeaway"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "World": {
+        "type": "object",
+        "properties": {
+          "gravity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "things": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ball"
+                },
+                {
+                  "$ref": "#/$defs/Rope"
+                }
+              ]
+            }
+          },
+          "panel": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Slider"
+                },
+                {
+                  "$ref": "#/$defs/Meter"
+                },
+                {
+                  "$ref": "#/$defs/PredictionCard"
+                },
+                {
+                  "$ref": "#/$defs/Challenge"
+                },
+                {
+                  "$ref": "#/$defs/Takeaway"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "gravity",
+          "things",
+          "panel"
+        ],
+        "additionalProperties": false,
+        "description": "The experiment: a physics world with its controls and cards"
+      },
+      "Ball": {
+        "type": "object",
+        "properties": {
+          "mass": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 50
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 2
+          }
+        },
+        "required": [
+          "mass",
+          "radius"
+        ],
+        "additionalProperties": false,
+        "description": "A ball that falls, rolls and swings"
+      },
+      "Rope": {
+        "type": "object",
+        "properties": {
+          "length": {
+            "type": "number",
+            "minimum": 0.2,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "length"
+        ],
+        "additionalProperties": false,
+        "description": "A rope that hangs a thing from a fixed point"
+      },
+      "Slider": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "min",
+          "max"
+        ],
+        "additionalProperties": false,
+        "description": "A control the student drags to set a $variable"
+      },
+      "Meter": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "enum": [
+              "speed",
+              "period",
+              "energy"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "quantity"
+        ],
+        "additionalProperties": false,
+        "description": "Reads a live quantity from the running simulation"
+      },
+      "PredictionCard": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "options": {
+            "minItems": 2,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "Asks the student to predict the outcome before the run"
+      },
+      "Challenge": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "goal",
+          "target"
+        ],
+        "additionalProperties": false,
+        "description": "A goal the student reaches by changing a slider"
+      },
+      "Takeaway": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "revealed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "The one-sentence lesson, shown after the prediction is answered"
+      }
+    }
+  },
+  "promptOptions": {
+    "additionalRules": [
+      "LIBRARY RULE: put sliders before meters in the panel."
+    ]
+  }
+}
