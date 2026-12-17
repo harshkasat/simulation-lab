@@ -1,6 +1,7 @@
 import { createParser } from "@openuidev/lang-core";
 import { library } from "../../lib/library";
 import { recordings } from "../recordings";
+import { LinkPreview } from "./LinkPreview";
 
 /** What a share link opens: a curated mission by id, or a whole lab (question and program). */
 export type SharedMission = { kind: "mission"; id: string } | { kind: "lab"; question: string; program: string };
@@ -76,6 +77,16 @@ export class MissionLink {
     const recording = recordings.find((entry) => entry.question === question && entry.program.trim() === program.trim());
     if (recording) return `#mission=${recording.id}`;
     return `#lab=${await this.packer.pack(JSON.stringify({ q: question, p: program.trim() }))}`;
+  }
+
+  /**
+   * The path to share: `/m/<id>` for an untouched curated mission, so link previews can show that mission
+   * (crawlers never see a fragment); `/#lab=…` for any other lab, which gets the site's default preview.
+   */
+  async pathFor(question: string, program: string): Promise<string> {
+    const fragment = await this.fragmentFor(question, program);
+    const mission = /^#mission=(.+)$/.exec(fragment);
+    return mission ? LinkPreview.missionPath(mission[1]) : `/${fragment}`;
   }
 
   /** null when the fragment is not a share link; "broken" when it is one that cannot be trusted. */

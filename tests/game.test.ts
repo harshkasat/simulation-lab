@@ -12,6 +12,8 @@ const start = (id: string, own = false): GameEvent => ({ type: "missionStarted",
 const predict = (correct: boolean): GameEvent => ({ type: "predictionAnswered", correct });
 const move: GameEvent = { type: "controlMoved" };
 const solve: GameEvent = { type: "challengeSolved" };
+/** An own mission's answer has arrived whole. */
+const built: GameEvent = { type: "missionBuilt" };
 const labels = { controls: ["Mass of the bob", "Length of the rope"], meters: ["Time for one full swing", "Speed of the bob"] };
 const ready: GameEvent = { type: "missionReady", prediction: true, challenge: true, ...labels };
 
@@ -179,6 +181,7 @@ test("nobody gets stuck: after enough moves the answer can be shown, for no star
 
   // A mission a model wrote may be impossible, so its answer can be asked for as soon as the challenge opens.
   game.handle(start("own:anything", true));
+  game.handle(built);
   game.handle(ready);
   game.handle(predict(true));
   assert.equal(view().canReveal, false, "but not before the challenge is open");
@@ -190,6 +193,7 @@ test("nobody gets stuck: after enough moves the answer can be shown, for no star
 test("a generated mission with a missing step skips it cleanly instead of locking the student out", () => {
   const { game, states, watch } = gameOn({ value: "2026-03-02" });
   game.handle(start("own:no-prediction", true));
+  game.handle(built);
   game.handle({ type: "missionReady", prediction: false, challenge: true, ...labels });
   assert.deepEqual(states(), ["skipped", "current", "locked", "locked"], "no prediction: the controls are open at once");
   game.handle(move);
@@ -197,6 +201,7 @@ test("a generated mission with a missing step skips it cleanly instead of lockin
   assert.equal(game.handle(solve)?.stars, 3);
 
   game.handle(start("own:no-challenge", true));
+  game.handle(built);
   game.handle({ type: "missionReady", prediction: true, challenge: false, ...labels });
   game.handle(predict(true));
   assert.deepEqual(states(), ["done", "current", "skipped", "locked"]);
@@ -205,6 +210,7 @@ test("a generated mission with a missing step skips it cleanly instead of lockin
   assert.deepEqual(states(), ["done", "done", "skipped", "done"], "no challenge: testing something unlocks Learn");
 
   game.handle(start("own:bare", true));
+  game.handle(built);
   game.handle({ type: "missionReady", prediction: false, challenge: false, controls: [], meters: [] });
   assert.deepEqual(states(), ["skipped", "skipped", "skipped", "done"]);
 });
@@ -266,8 +272,10 @@ test("badges: own question, follow-up (paid once per mission), and five missions
   const { game } = lab;
   const own = ownMissionId("  Why do skydivers stop speeding up? ");
   assert.equal(own, "own:why-do-skydivers-stop-speeding-up-");
-  assert.deepEqual(game.handle(start(own, true))?.badges.map((badge) => badge.id), ["inventor"]);
-  assert.equal(game.handle(start(own, true)), null, "asking the same question again is not a new invention");
+  game.handle(start(own, true));
+  assert.deepEqual(game.handle(built)?.badges.map((badge) => badge.id), ["inventor"]);
+  game.handle(start(own, true));
+  assert.equal(game.handle(built), null, "asking the same question again is not a new invention");
   assert.equal(game.snapshot().progress.ownMissions, 1);
 
   const followUp = game.handle({ type: "followUpAsked" });
@@ -386,4 +394,36 @@ test("a remix keeps the mission where it was, and its change reaches the experim
   assert.deepEqual(states(), ["done", "done", "done", "done"]);
   assert.deepEqual({ ...after.run, shape: null }, { ...before.run, shape: null }, "prediction, moves, stars and XP of the run are untouched");
   assert.equal(after.progress.missions.pendulum.stars, 3);
+});
+
+test("an own mission counts only once it is built: a refused or failed one earns no XP and no badge", () => {
+  const day = { value: "2026-12-18" };
+  const { game } = gameOn(day);
+  const rewards: Reward[] = [];
+  game.onReward((reward) => rewards.push(reward));
+
+  // Sent, then refused by the safety check or failed: nothing is recorded or paid.
+  assert.equal(game.handle(start(ownMissionId("how do i make a bomb"), true)), null);
+  assert.equal(game.snapshot().run.id, ownMissionId("how do i make a bomb"), "the run still shows the question being built");
+  const untouched = game.snapshot().progress;
+  assert.equal(untouched.xp, 0);
+  assert.equal(untouched.ownMissions, 0);
+  assert.deepEqual(untouched.badges, []);
+  assert.deepEqual(untouched.missions, {});
+  assert.deepEqual(rewards, []);
+
+  // A built one still earns the Inventor badge, once.
+  game.handle(start(ownMissionId("why is the sky blue"), true));
+  const reward = game.handle(built);
+  assert.deepEqual(reward?.badges.map((badge) => badge.id), ["inventor"]);
+  assert.equal(game.snapshot().progress.ownMissions, 1);
+  assert.ok(game.snapshot().progress.xp > 0);
+  game.handle(start(ownMissionId("why is the sky blue"), true));
+  assert.equal(game.handle(built), null, "the same question again pays nothing");
+  assert.equal(game.snapshot().progress.ownMissions, 1);
+
+  // A curated mission never needs missionBuilt, and missionBuilt does nothing there.
+  game.handle(start("pendulum"));
+  assert.ok(game.snapshot().progress.missions.pendulum);
+  assert.equal(game.handle(built), null);
 });

@@ -1,6 +1,8 @@
+import { STREAM_ERROR_MARK } from "../../lab/stream/AnswerSource";
 import { GatewayError, type ChatModelClient } from "../gateway/ChatModelClient";
 import { LibrarySpecFile, SpecUnavailableError } from "../prompt/LibrarySpecFile";
 import { SystemPromptBuilder } from "../prompt/SystemPromptBuilder";
+import { SafetyGate, type SafetyRefusal } from "../safety/SafetyGate";
 import { ChatRequestError, ChatRequestParser } from "./ChatRequestParser";
 import { ExperimentConversation } from "./ExperimentConversation";
 import { RateLimiter } from "./RateLimiter";
@@ -12,8 +14,10 @@ export interface ChatHandlerDeps {
   promptBuilder: SystemPromptBuilder;
   requestParser: ChatRequestParser;
   rateLimiter: RateLimiter;
+  safetyGate: SafetyGate;
   upstreamTimeoutMs: number;
 }
+
 
 /** POST /api/chat: guard, build the prompt, stream the model's OpenUI Lang back as plain text. */
 export class ChatHandler {
@@ -33,7 +37,11 @@ export class ChatHandler {
     let conversation: ExperimentConversation;
     let systemPrompt: string;
     try {
-      conversation = new ExperimentConversation(this.deps.requestParser.parse(await readJson(request)));
+      const messages = this.deps.requestParser.parse(await readJson(request));
+      // Before any model call: a refused question costs no credits.
+      const refusal = this.deps.safetyGate.checkConversation(messages);
+      if (refusal) return refusalResponse(refusal);
+      conversation = new ExperimentConversation(messages);
       systemPrompt = this.deps.promptBuilder.build(await this.deps.specFile.load(), {
         isFollowUp: conversation.isFollowUp,
       });
@@ -61,7 +69,7 @@ export class ChatHandler {
     }
     if (first.done) return errorResponse(502, "gateway_error", "The live model sent an empty answer.");
 
-    return new Response(this.textStream(first.value, deltas, clientGone), {
+    return new Response(this.textStream(first.value, deltas, clientGone, this.deps.safetyGate), {
       headers: {
         "content-type": "text/plain; charset=utf-8",
         "cache-control": "no-store, no-transform",
@@ -70,27 +78,64 @@ export class ChatHandler {
     });
   }
 
-  /** One enqueue per model delta, so chunks leave as they arrive. A failure mid-stream errors the stream. */
-  private textStream(first: string, deltas: AsyncIterator<string>, clientGone: AbortController) {
+  /**
+   * Forwards the answer one complete line at a time, each checked by the safety gate before it leaves.
+   * A line that fails ends the answer with the refusal trailer; a failure mid-stream errors the stream.
+   */
+  private textStream(first: string, deltas: AsyncIterator<string>, clientGone: AbortController, gate: SafetyGate) {
     const encoder = new TextEncoder();
+    let pending = first;
+    let stopped = false;
+    const stop = async () => {
+      clientGone.abort();
+      await deltas.return?.().catch(() => undefined);
+    };
+    /** Enqueues the complete lines in `pending` (all of it when `final`); false when a line was refused. */
+    const release = (controller: ReadableStreamDefaultController<Uint8Array>, final: boolean): boolean => {
+      const cut = final ? pending.length : pending.lastIndexOf("\n") + 1;
+      if (cut === 0) return true;
+      const ready = pending.slice(0, cut);
+      pending = pending.slice(cut);
+      const verdict = gate.checkProgram(ready);
+      if (!verdict.safe) {
+        console.warn(`[chat] the output check stopped an answer (${verdict.category})`);
+        controller.enqueue(encoder.encode(STREAM_ERROR_MARK + JSON.stringify(refusalBody(gate.stoppedAnswer()))));
+        controller.close();
+        stopped = true;
+        return false;
+      }
+      controller.enqueue(encoder.encode(ready));
+      return true;
+    };
     return new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(encoder.encode(first));
+      async start(controller) {
+        if (!release(controller, false)) await stop();
       },
+      // Reads until a line is ready, so a pull never returns empty-handed (the stream would stall).
       async pull(controller) {
+        if (stopped) return;
         try {
-          const next = await deltas.next();
-          if (clientGone.signal.aborted) return;
-          if (next.done) controller.close();
-          else controller.enqueue(encoder.encode(next.value));
+          for (;;) {
+            const next = await deltas.next();
+            if (clientGone.signal.aborted) return;
+            if (next.done) {
+              if (release(controller, true)) controller.close();
+              return;
+            }
+            pending += next.value;
+            // pending holds no complete line before this delta, so a new newline means one is ready.
+            if (next.value.includes("\n")) {
+              if (!release(controller, false)) await stop();
+              return;
+            }
+          }
         } catch (error) {
           if (!clientGone.signal.aborted) controller.error(error);
         }
       },
       // The browser went away: abort the upstream request and stop reading it.
       async cancel() {
-        clientGone.abort();
-        await deltas.return?.().catch(() => undefined);
+        await stop();
       },
     });
   }
@@ -102,6 +147,14 @@ export class ChatHandler {
     console.error("[chat] unexpected upstream failure:", error instanceof Error ? error.name : typeof error);
     return errorResponse(502, "gateway_error", "The live model failed to answer.");
   }
+}
+
+function refusalBody({ code, message, suggestions }: SafetyRefusal) {
+  return { error: { code, message, suggestions } };
+}
+
+function refusalResponse(refusal: SafetyRefusal): Response {
+  return Response.json(refusalBody(refusal), { status: refusal.status, headers: { "cache-control": "no-store" } });
 }
 
 function errorResponse(status: number, code: string, message: string, headers?: Record<string, string>): Response {

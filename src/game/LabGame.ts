@@ -11,6 +11,8 @@ export type GameEvent =
   | LabEvent
   /** own: the student typed the question and a model builds the mission. */
   | { type: "missionStarted"; id: string; own: boolean }
+  /** An own mission's answer arrived whole: only now does it count (a refused or failed one never does). */
+  | { type: "missionBuilt" }
   | { type: "followUpAsked" };
 
 /** Something the student just earned, ready to show. */
@@ -90,9 +92,18 @@ export class LabGame {
     if (event.type === "missionStarted") {
       this.serial += 1;
       run = idleRun(event.id, event.own);
-      if (!progress.missions[event.id]) {
-        progress.missions[event.id] = { predicted: false, stars: 0, followedUp: false };
-        if (event.own) progress.ownMissions += 1;
+      // An own mission is only shown as started; it is recorded and rewarded at missionBuilt.
+      if (event.own) {
+        this.current = snapshotOf(before, run);
+        this.notify();
+        return null;
+      }
+      progress.missions[event.id] ??= { predicted: false, stars: 0, followedUp: false };
+    } else if (event.type === "missionBuilt") {
+      if (!run.own || !run.id) return null;
+      if (!progress.missions[run.id]) {
+        progress.missions[run.id] = { predicted: false, stars: 0, followedUp: false };
+        progress.ownMissions += 1;
       }
     } else {
       const mission = run.id ? progress.missions[run.id] : undefined;

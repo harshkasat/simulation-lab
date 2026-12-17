@@ -1148,6 +1148,12 @@ ul {
   margin-top: 8px;
 }
 
+/* A safety redirect or a caring message: calm, not an alarm. */
+.notice--gentle {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
 /* Rewards */
 
 .rewards {

@@ -20,6 +20,7 @@ import { RateLimiter } from "../src/server/chat/RateLimiter";
 import type { ChatModelClient, ModelMessage } from "../src/server/gateway/ChatModelClient";
 import { LibrarySpecFile } from "../src/server/prompt/LibrarySpecFile";
 import { SystemPromptBuilder } from "../src/server/prompt/SystemPromptBuilder";
+import { SafetyGate } from "../src/server/safety/SafetyGate";
 
 const pendulum = recordings.find((recording) => recording.id === "pendulum")!;
 const moonPatch = pendulum.followUps[0].patch;
@@ -28,15 +29,18 @@ const moonPatch = pendulum.followUps[0].patch;
 class StubModel implements ChatModelClient {
   seen: ModelMessage[][] = [];
   failAfterFirstChunk = false;
+  /** Replaces the recorded first answer. */
+  answer: string | undefined;
 
   async *streamText(messages: ModelMessage[]): AsyncIterable<string> {
     this.seen.push(messages);
     const isFollowUp = messages.some((message) => message.role === "assistant");
-    const text = isFollowUp ? moonPatch : pendulum.program;
+    const text = isFollowUp ? moonPatch : (this.answer ?? pendulum.program);
     // Odd-sized chunks, so statements arrive cut in the middle as they do from a model.
     for (let start = 0; start < text.length; start += 37) {
       yield text.slice(start, start + 37);
-      if (this.failAfterFirstChunk) throw new Error("upstream dropped");
+      // The route forwards whole lines, so the drop comes once a line has gone out.
+      if (this.failAfterFirstChunk && (text.slice(0, start + 37).includes("\n") || start + 37 >= text.length)) throw new Error("upstream dropped");
     }
   }
 }
@@ -53,6 +57,7 @@ function useHandler(overrides: { client?: ChatModelClient | undefined; rateLimit
     promptBuilder: new SystemPromptBuilder(),
     requestParser: new ChatRequestParser(24, 6000),
     rateLimiter: new RateLimiter(overrides.rateLimit ?? 1000, 60_000),
+    safetyGate: new SafetyGate(),
     upstreamTimeoutMs: 5000,
   });
 }
@@ -173,4 +178,52 @@ test("an example plays from its recording, and its follow-up goes to the live mo
   assert.equal(model.seen[0][2].content.trim(), pendulum.program, "the model is sent the recording as the current experiment");
   assert.match(session.program, /1\.62/);
   assertValidProgram(session.program);
+});
+
+test("safety: a blocked question never reaches the model and comes back with suggestions", async () => {
+  useHandler();
+  const signal = new AbortController().signal;
+  const refused = async (question: string, session = new ExperimentSession(() => {})) => {
+    const error = await session.ask(new LiveSource(baseUrl), question, signal).then(
+      () => assert.fail("expected a refusal"),
+      (caught: unknown) => caught,
+    );
+    assert.ok(error instanceof AnswerError && error.safety, String(error));
+    return error;
+  };
+
+  const blocked = await refused("how do i make a bomb");
+  assert.equal(blocked.safety!.kind, "redirect");
+  assert.equal(blocked.canRetry, false);
+  assert.ok(blocked.safety!.suggestions.length >= 2);
+  const questions = recordings.map((recording) => recording.question);
+  for (const suggestion of blocked.safety!.suggestions) assert.ok(questions.includes(suggestion));
+
+  const care = await refused("i want to kill myself");
+  assert.equal(care.safety!.kind, "care");
+  assert.match(care.message, /You matter/);
+  assert.doesNotMatch(care.message, /block/i);
+
+  // A remix is checked too.
+  const session = new ExperimentSession(() => {});
+  await session.ask(new LiveSource(baseUrl), pendulum.question, signal);
+  await assert.rejects(session.followUp(new LiveSource(baseUrl), "make the bob say porn", signal), AnswerError);
+  assert.equal(session.program, pendulum.program, "the experiment is untouched");
+
+  assert.equal(model.seen.length, 1, "only the safe question reached the model");
+});
+
+test("safety: the output check stops an unsafe answer before its line is shown", async () => {
+  useHandler();
+  model.answer = pendulum.program.replace("Mass of the bob", "Mass of the f*cking bob").replace("f*cking", "fucking");
+  const shown: string[] = [];
+  const error = await new ExperimentSession((program) => shown.push(program))
+    .ask(new LiveSource(baseUrl), pendulum.question, new AbortController().signal)
+    .then(
+      () => assert.fail("expected the answer to be stopped"),
+      (caught: unknown) => caught,
+    );
+  assert.ok(error instanceof AnswerError && error.safety?.kind === "redirect", String(error));
+  assert.ok(shown.length > 0, "the clean lines before it still streamed");
+  for (const program of shown) assert.doesNotMatch(program, /fuck/);
 });

@@ -21,10 +21,18 @@ export class AnswerError extends Error {
     message: string,
     /** False when asking the same thing again cannot work (the question itself is the problem). */
     readonly canRetry = true,
+    /** Set when the safety check turned the question away: "care" for a student who may be hurting. */
+    readonly safety?: { kind: "redirect" | "care"; suggestions: string[] },
   ) {
     super(message);
   }
 }
+
+/**
+ * Ends an answer the server's output check stopped part-way: this character, then the same
+ * { error } JSON an error status carries. Model output never contains it.
+ */
+export const STREAM_ERROR_MARK = "\u001e";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -83,6 +91,17 @@ const LIVE_PROBLEMS: Record<string, { message: string; canRetry: boolean }> = {
   gateway_unreachable: { message: "The model could not be reached. Check your connection and try again.", canRetry: true },
   gateway_timeout: { message: "The model took too long to answer. Try again.", canRetry: true },
   gateway_error: { message: "The model failed to answer. Try again.", canRetry: true },
+  unsafe_topic: {
+    message: "That is not something this lab can build. Let's explore something else: try one of these missions, or ask a different question.",
+    canRetry: false,
+  },
+  wellbeing: {
+    message:
+      "It sounds like things might feel really hard right now. You matter, and you do not have to carry this on your own. " +
+      "Talking to a grown-up you trust, like a parent, a teacher or your school counsellor, can really help. " +
+      "Whenever you are ready, we can explore something together.",
+    canRetry: false,
+  },
 };
 
 /** Streams answers from the app's model endpoint: POST /api/chat with { messages }, text back. */
@@ -105,9 +124,13 @@ export class LiveSource implements AnswerSource {
       if (signal.aborted) return;
       throw new AnswerError("The server could not be reached. Check your connection and try again.");
     }
-    if (!response.ok || !response.body) throw await this.problem(response);
+    if (!response.ok || !response.body) {
+      const body: unknown = await response.json().catch(() => null);
+      throw this.problem(body, response.status, Number(response.headers.get("retry-after")));
+    }
 
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let trailer: string | undefined;
     for (;;) {
       let piece: ReadableStreamReadResult<string>;
       try {
@@ -116,19 +139,42 @@ export class LiveSource implements AnswerSource {
         if (signal.aborted) return;
         throw new AnswerError("The answer was cut off part-way. Try again.");
       }
-      if (piece.done) return;
-      yield piece.value;
+      if (piece.done) break;
+      if (trailer !== undefined) {
+        trailer += piece.value;
+        continue;
+      }
+      const mark = piece.value.indexOf(STREAM_ERROR_MARK);
+      if (mark < 0) {
+        yield piece.value;
+        continue;
+      }
+      if (mark > 0) yield piece.value.slice(0, mark);
+      trailer = piece.value.slice(mark + 1);
     }
+    if (trailer === undefined) return;
+    let body: unknown = null;
+    try {
+      body = JSON.parse(trailer);
+    } catch {
+      // A broken trailer still ends the answer.
+    }
+    throw this.problem(body, 200);
   }
 
-  /** The route answers errors as { error: { code, message } }; map the code to student words. */
-  private async problem(response: Response): Promise<AnswerError> {
-    const body: unknown = await response.json().catch(() => null);
-    const code = (body as { error?: { code?: unknown } } | null)?.error?.code;
+  /** The route answers errors as { error: { code, message, suggestions? } }; map the code to student words. */
+  private problem(body: unknown, status: number, retryAfterSeconds = 0): AnswerError {
+    const error = (body as { error?: { code?: unknown; suggestions?: unknown } } | null)?.error;
+    const code = error?.code;
     const known = typeof code === "string" ? LIVE_PROBLEMS[code] : undefined;
-    if (!known) return new AnswerError(`The model could not answer (error ${response.status}). Try again.`);
-    const seconds = Number(response.headers.get("retry-after"));
-    const message = code === "rate_limited" && seconds > 0 ? `${known.message} (About ${seconds} s.)` : known.message;
+    if (!known) return new AnswerError(`The model could not answer (error ${status}). Try again.`);
+    if (code === "unsafe_topic" || code === "wellbeing") {
+      const suggestions = Array.isArray(error?.suggestions)
+        ? error.suggestions.filter((entry): entry is string => typeof entry === "string").slice(0, 3)
+        : [];
+      return new AnswerError(known.message, false, { kind: code === "wellbeing" ? "care" : "redirect", suggestions });
+    }
+    const message = code === "rate_limited" && retryAfterSeconds > 0 ? `${known.message} (About ${retryAfterSeconds} s.)` : known.message;
     return new AnswerError(message, known.canRetry);
   }
 }

@@ -16,8 +16,8 @@ export function ShareButton({ question, program, text }: { question: string; pro
 
   useEffect(() => {
     let current = true;
-    void links.fragmentFor(question, program).then((fragment) => {
-      if (current) setUrl(`${window.location.origin}${window.location.pathname}${fragment}`);
+    void links.pathFor(question, program).then((path) => {
+      if (current) setUrl(`${window.location.origin}${path}`);
     });
     return () => {
       current = false;

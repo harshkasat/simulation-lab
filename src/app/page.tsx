@@ -49,7 +49,7 @@ function Lab() {
   const [question, setQuestion] = useState<string | null>(null);
   const [program, setProgram] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
-  const [problem, setProblem] = useState<{ message: string; isFollowUp: boolean; retry?: () => void } | null>(null);
+  const [problem, setProblem] = useState<{ message: string; isFollowUp: boolean; retry?: () => void; safety?: AnswerError["safety"] } | null>(null);
   const [followUpDraft, setFollowUpDraft] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   // Counts new experiments, so each one starts with fresh sliders instead of the last one's values.
@@ -75,6 +75,7 @@ function Lab() {
   /** Start a new mission (the answer replaces the experiment) or ask a follow-up (the answer patches it). */
   async function ask(asked: string, isFollowUp = false, fromExample = false, sharedProgram?: string) {
     if (!asked.trim()) return;
+    const isOwn = !isFollowUp && source.live && !fromExample && sharedProgram === undefined;
     running.current?.abort();
     const controller = new AbortController();
     running.current = controller;
@@ -92,7 +93,7 @@ function Lab() {
           : fromExample || !source.live
             ? closest(asked, recordings)
             : undefined;
-      game.handle({ type: "missionStarted", id: recorded?.id ?? ownMissionId(asked), own: source.live && !fromExample && sharedProgram === undefined });
+      game.handle({ type: "missionStarted", id: recorded?.id ?? ownMissionId(asked), own: isOwn });
       setQuestion(asked);
       setIsExample(fromExample || sharedProgram !== undefined);
       setIsShared(false);
@@ -116,14 +117,20 @@ function Lab() {
         // A shared lab is replayed from its link: no model call.
         const from = sharedProgram !== undefined ? new ReplaySource(60, sharedProgram) : fromExample ? examples : source;
         await session.ask(from, asked, controller.signal);
+        // An own mission scores only once the model has built it (a refused or failed one earns nothing).
+        if (isOwn && !controller.signal.aborted) game.handle({ type: "missionBuilt" });
       }
     } catch (error) {
       if (controller.signal.aborted) return;
       const canRetry = !(error instanceof AnswerError) || error.canRetry;
+      const safety = error instanceof AnswerError ? error.safety : undefined;
+      // An answer the safety check stopped part-way is not shown at all.
+      if (safety && !isFollowUp) setProgram("");
       setProblem({
         message: error instanceof AnswerError ? error.message : "Something went wrong. Try again.",
         isFollowUp,
         retry: canRetry ? () => void ask(asked, isFollowUp, fromExample, sharedProgram) : undefined,
+        safety,
       });
     } finally {
       if (running.current === controller) {
@@ -268,9 +275,29 @@ function Lab() {
           ) : null}
 
           {problem ? (
-            <div className="notice" role="alert">
-              <strong>{problem.isFollowUp ? "That change did not stick" : "That lab did not come together"}</strong>
+            <div className={`notice ${problem.safety ? "notice--gentle" : ""}`} role={problem.safety ? "status" : "alert"}>
+              <strong>
+                {problem.safety?.kind === "care"
+                  ? "You matter"
+                  : problem.safety
+                    ? "Let's try a different question"
+                    : problem.isFollowUp
+                      ? "That change did not stick"
+                      : "That lab did not come together"}
+              </strong>
               <p>{problem.message}</p>
+              {problem.safety && problem.safety.suggestions.length > 0 ? (
+                <div className="chips">
+                  {problem.safety.suggestions.map((suggestion) => {
+                    const mission = MISSIONS.find((entry) => entry.recording.question === suggestion);
+                    return (
+                      <button key={suggestion} type="button" className="chip" onClick={() => (mission ? play(mission) : void ask(suggestion))}>
+                        {mission ? `${mission.name}: ${suggestion}` : suggestion}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
               <div className="notice__actions">
                 {problem.retry ? (
                   <button type="button" className="btn btn--primary" onClick={problem.retry}>
