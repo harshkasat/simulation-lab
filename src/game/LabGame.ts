@@ -1,5 +1,7 @@
 import type { LabEvent, MissionSteps } from "../lab/parts/mission";
 import { BADGES, rankFor, type Badge, type Rank } from "./catalogue";
+import { dailyMission, dayOf, nextStreak } from "./daily";
+import { MISSIONS } from "./missions";
 import { emptyProgress, type Progress, type ProgressStore } from "./progress";
 import { StandardScoring, type ScoringRules } from "./scoring";
 import { canReveal, idleRun, stepsOf, type MissionRun } from "./steps";
@@ -16,6 +18,8 @@ export interface Reward {
   title: string;
   /** XP for the deed itself; each badge adds its own bonus on top. */
   xp: number;
+  /** Bonus XP for finishing the mission of the day; 0 for any other reward. */
+  daily: number;
   /** Stars for a solved challenge; 0 for any other reward. */
   stars: number;
   badges: Badge[];
@@ -36,8 +40,6 @@ const snapshotOf = (progress: Progress, run: MissionRun): GameSnapshot => ({ pro
 /** The state before anything is loaded: what the server renders, so the first browser render matches it. */
 export const EMPTY_SNAPSHOT: GameSnapshot = snapshotOf(emptyProgress(), idleRun());
 
-const dayOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
 /**
  * One student's game: events come in, steps unlock, rewards go out, progress is saved through the
  * store. It knows nothing about React, the physics or how a part is drawn.
@@ -55,6 +57,8 @@ export class LabGame {
     private readonly now: () => Date = () => new Date(),
     /** Calls `done` after `ms`. Tests pass their own, to move time by hand. */
     private readonly wait: (ms: number, done: () => void) => void = (ms, done) => void setTimeout(done, ms),
+    /** The id of the mission of the day on a date. Tests pass their own, so the real rotation does not touch them. */
+    private readonly dailyOf: (date: Date) => string | null = (date) => dailyMission(date, MISSIONS)?.id ?? null,
   ) {
     this.current = snapshotOf(store.load(), idleRun());
   }
@@ -80,6 +84,8 @@ export class LabGame {
     let xp = 0;
     let stars = 0;
     let celebrate = false;
+    /** The challenge was solved or its answer shown: the mission is finished. */
+    let finished = false;
 
     if (event.type === "missionStarted") {
       this.serial += 1;
@@ -122,9 +128,11 @@ export class LabGame {
         run.challengeXp = xp;
         title = "Challenge solved!";
         celebrate = true;
+        finished = true;
       } else if (event.type === "answerRevealed") {
         if (!canReveal(run, this.rules)) return null;
         run.revealed = true;
+        finished = true;
       } else {
         progress.followUps += 1;
         xp = mission.followedUp ? 0 : this.rules.followUp();
@@ -133,8 +141,10 @@ export class LabGame {
       }
     }
 
-    progress.xp += xp;
-    this.countDay(progress);
+    const today = this.now();
+    const daily = finished ? this.payDaily(progress, run.id, today) : 0;
+    progress.xp += xp + daily;
+    this.countDay(progress, today);
     const badges = BADGES.filter((badge) => !progress.badges.includes(badge.id) && badge.earned(progress));
     progress.badges.push(...badges.map((badge) => badge.id));
     progress.xp += badges.reduce((bonus, badge) => bonus + badge.xp, 0);
@@ -145,8 +155,8 @@ export class LabGame {
     this.store.save(progress);
     this.notify();
 
-    if (xp === 0 && stars === 0 && badges.length === 0 && !rank) return null;
-    const reward: Reward = { title: title || "New badge!", xp, stars, badges, rank, celebrate };
+    if (xp === 0 && daily === 0 && stars === 0 && badges.length === 0 && !rank) return null;
+    const reward: Reward = { title: title || (daily ? "Mission of the day done!" : "New badge!"), xp, daily, stars, badges, rank, celebrate };
     for (const listener of this.rewardListeners) listener(reward);
     return reward;
   };
@@ -161,15 +171,18 @@ export class LabGame {
     });
   }
 
-  /** A day streak: playing on the day after the last one extends it, a gap starts it again. */
-  private countDay(progress: Progress): void {
-    const today = this.now();
-    const day = dayOf(today);
-    if (progress.lastDay === day) return;
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    progress.streak = progress.lastDay === dayOf(yesterday) ? progress.streak + 1 : 1;
-    progress.lastDay = day;
+  /** A day streak of days played: the day after the last one extends it, a gap starts it again. */
+  private countDay(progress: Progress, today: Date): void {
+    progress.streak = nextStreak(progress.streak, progress.lastDay, today);
+    progress.lastDay = dayOf(today);
+  }
+
+  /** Finishing the mission of the day pays a bonus once a day and extends the daily streak. Returns the bonus. */
+  private payDaily(progress: Progress, id: string | null, today: Date): number {
+    if (!id || id !== this.dailyOf(today) || progress.lastDailyDay === dayOf(today)) return 0;
+    progress.dailyStreak = nextStreak(progress.dailyStreak, progress.lastDailyDay, today);
+    progress.lastDailyDay = dayOf(today);
+    return this.rules.dailyBonus();
   }
 
   private notify(): void {

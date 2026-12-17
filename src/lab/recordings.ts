@@ -143,7 +143,24 @@ peakMeter = Meter("Highest point so far", "rocket", "maxHeight")
 fuelMeter = Meter("Fuel left", "rocket", "fuel")
 prediction = PredictionCard("The engine pushes up with a fixed force. Suppose you load so much fuel that the rocket weighs more than the engine can push. What happens at launch?", ["It lifts off, just more slowly", "It sits on the pad burning fuel until it is light enough", "It never moves at all"], 1, $guess, "Slide the fuel on board all the way up, then watch the height and the fuel left from the moment of launch.")
 challenge = Challenge("Fly the rocket to a highest point of 60 m.", peakMeter, 60, 3, "A stronger engine does it. Raise the thrust a step at a time and watch the highest point.")
-takeaway = Takeaway("A rocket only leaves the ground when its engine pushes up harder than gravity pulls it down. As the fuel burns the rocket gets lighter, so the same push speeds it up more and more. More fuel gives a longer burn, but fuel is heavy: the engine must first lift all the fuel it has not burnt yet. That is why a real space rocket is about nine tenths fuel when it leaves the pad.", $guess != null)`;
+takeaway = Takeaway("A rocket only leaves the ground when its engine pushes up harder than gravity pulls it down. As the fuel burns the rocket gets lighter, so the same push speeds it up more and more. More fuel gives a longer burn, but fuel is heavy: the engine must first lift all the fuel it has not burnt yet. That is why a real space rocket is about nine tenths fuel when it leaves the pad. Getting up is only half the job: next mission, Into Orbit, shows how you stay up there.", $guess != null)`;
+
+const orbit = `root = Experiment("How do you get into orbit and stay there?", [world, altitudeGraph, speedSlider, heightSlider, altitudeMeter, speedMeter, orbitsMeter, prediction, challenge, takeaway])
+$speed = 4
+$height = 1.5
+$guess = null
+world = World([planet, satellite], 9.8, 12, 9)
+planet = Planet("planet", 245, 5)
+satellite = Satellite("satellite", $height, $speed, 0)
+altitudeGraph = Graph("Height above the planet", "satellite", "altitude", 20)
+speedSlider = Slider("Sideways launch speed", $speed, 2, 12, 0.5, "m/s")
+heightSlider = Slider("Launch height above the ground", $height, 0.5, 4, 0.5, "m")
+altitudeMeter = Meter("Height above the ground", "satellite", "altitude")
+speedMeter = Meter("Speed of the satellite", "satellite", "speed")
+orbitsMeter = Meter("Trips round the planet", "satellite", "orbits")
+prediction = PredictionCard("Orbit speed is the sideways speed that keeps the satellite going round in a circle. Launch it twice as fast as that. What happens?", ["It goes round in the same circle, twice as fast", "It swings out in a long oval and comes back", "It flies away and never comes back"], 2, $guess, "Push the launch speed right to the top of the slider and watch where the satellite goes.")
+challenge = Challenge("Send the satellite once all the way round the planet, without crashing or flying away.", orbitsMeter, 1, 0.05, "Try the launch speed: too slow and it falls back down, too fast and it escapes. Look for the speed in between.")
+takeaway = Takeaway("An orbit is falling without ever hitting the ground. Gravity pulls the satellite down the whole time, but it moves sideways so fast that the ground curves away beneath it as quickly as it falls. Too slow and it lands; at orbit speed it circles; faster gives an oval; and at about 1.4 times orbit speed (escape speed) it never comes back. The Moon falls round the Earth the same way.", $guess != null)`;
 
 const onTheMoon = (worldStatement: string): FollowUp => ({
   question: "What about on the Moon?",
@@ -229,6 +246,19 @@ export const recordings: Recording[] = [
         question: "Carry a heavier payload",
         keywords: ["payload", "heavier", "cargo", "astronaut"],
         patch: `rocket = Rocket("rocket", 16, $fuel, $thrust, 1, "pad", 6)`,
+      },
+    ],
+  },
+  {
+    id: "orbit",
+    question: "How do you get into orbit and stay there?",
+    keywords: ["orbit", "satellite", "stay in space", "stay up", "go round", "goes round", "around the earth", "round the earth", "escape velocity", "escape speed", "gravity in space"],
+    program: orbit,
+    followUps: [
+      {
+        question: "What about a heavier planet?",
+        keywords: ["heavier planet", "bigger planet", "jupiter", "heavier"],
+        patch: `planet = Planet("planet", 490, 5)`,
       },
     ],
   },

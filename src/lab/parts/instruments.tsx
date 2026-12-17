@@ -31,10 +31,12 @@ function MeterView({ props }: { props: z.infer<typeof meterProps> }) {
 export const Meter = defineComponent({
   name: "Meter",
   description:
-    "An instrument that measures the running simulation (not a formula). body: id of the Ball or Block " +
+    "An instrument that measures the running simulation (not a formula). body: id of the Ball, Block, Rocket or Satellite " +
     "to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), " +
     "potentialEnergy (J, relative to y = 0), period (s for one full back-and-forth, detected from the " +
-    "motion), maxHeight (m, the highest point reached since the start) or fuel (kg of fuel left in a Rocket). unit is only needed to override the default.",
+    "motion), maxHeight (m, the highest point reached since the start), fuel (kg of fuel left in a Rocket), " +
+    "altitude (m above a Planet's surface; height means the same in a planet World) or orbits (trips round the Planet " +
+    "since the launch, e.g. 1.00 after one full orbit). unit is only needed to override the default.",
   props: meterProps,
   component: MeterView,
 });

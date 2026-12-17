@@ -21,8 +21,11 @@ export const library = createLibrary({
     { name: "Layout", components: ["Experiment"] },
     {
       name: "World and things",
-      components: ["World", "Ball", "Block", "Rocket", "Ground", "Ramp", "Wall", "Rope", "Spring"],
-      notes: ["Things only work inside a World's `things` list."],
+      components: ["World", "Ball", "Block", "Rocket", "Planet", "Satellite", "Ground", "Ramp", "Wall", "Rope", "Spring"],
+      notes: [
+        "Things only work inside a World's `things` list.",
+        "Orbits, satellites, moons, escape speed and staying in space: a World with one Planet and a Satellite, nothing else.",
+      ],
     },
     { name: "Controls", components: ["Slider", "Toggle"] },
     { name: "Instruments", components: ["Meter", "Graph"] },

@@ -33,6 +33,11 @@ export function RewardToasts({ toasts }: { toasts: Toast[] }) {
             <strong>{reward.title}</strong>
             {reward.stars > 0 ? <Stars earned={reward.stars} size={24} /> : null}
           </p>
+          {reward.daily > 0 ? (
+            <p className="reward__extra">
+              Mission of the day bonus <span className="reward__xp reward__xp--small">+{reward.daily} XP</span>
+            </p>
+          ) : null}
           {reward.badges.map((badge) => (
             <p key={badge.id} className="reward__extra">
               Badge unlocked: <b>{badge.name}</b> <span className="reward__xp reward__xp--small">+{badge.xp} XP</span>

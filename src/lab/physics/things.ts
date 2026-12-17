@@ -56,6 +56,36 @@ export function fuelLeft(rocket: RocketSpec, seconds: number): number {
   return Math.max(0, rocket.fuelMass - rocket.burnRate * seconds);
 }
 
+/**
+ * A toy planet centred on (0, 0) of its World. Its gravity pulls every free body towards its centre
+ * with strength PLANET_G x mass / distance², replacing the World's uniform gravity.
+ */
+export interface PlanetSpec {
+  kind: "planet";
+  id: string;
+  mass: number;
+  radius: number;
+}
+
+/**
+ * A small craft launched from `height` m above the top of the planet at `speed` m/s, `angle` degrees
+ * above sideways (0 = straight sideways, to the right).
+ */
+export interface SatelliteSpec {
+  kind: "satellite";
+  id: string;
+  height: number;
+  speed: number;
+  angle: number;
+  mass: number;
+}
+
+/**
+ * The toy gravitational constant (the real one is 6.67e-11). It lets a planet a few metres wide pull
+ * like the Earth: mass 245 and radius 5 give 9.8 m/s² at the surface.
+ */
+export const PLANET_G = 1;
+
 export interface GroundSpec {
   kind: "ground";
   id: string;
@@ -106,7 +136,7 @@ export interface SpringSpec {
 
 export type BodySpec = BallSpec | BlockSpec;
 export type SurfaceSpec = GroundSpec | RampSpec | WallSpec;
-export type ThingSpec = BodySpec | RocketSpec | SurfaceSpec | RopeSpec | SpringSpec;
+export type ThingSpec = BodySpec | RocketSpec | SurfaceSpec | RopeSpec | SpringSpec | PlanetSpec | SatelliteSpec;
 
 /** What an instrument reads from a body at one instant. */
 export interface BodySample {
@@ -117,6 +147,9 @@ export interface BodySample {
   mass: number;
   /** Radians, anticlockwise. */
   angle: number;
+  /** In a World with a Planet: metres above its surface, and radians swept round its centre since the start. */
+  altitude?: number;
+  around?: number;
   /** Rockets only: fuel left in kg, and the engine's push right now in newtons (0 after burnout). */
   fuel?: number;
   thrust?: number;
@@ -152,6 +185,9 @@ const LIVE_PROPS: Record<ThingSpec["kind"], readonly string[]> = {
   wall: [],
   rope: ["length"],
   spring: ["restLength", "stiffness"],
+  // A new planet or launch setting relaunches the satellite: an orbit only makes sense from its start.
+  planet: [],
+  satellite: [],
 };
 
 /** Two lists with the same key differ only in live props. */

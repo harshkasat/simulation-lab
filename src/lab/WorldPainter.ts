@@ -1,5 +1,5 @@
 import { rampTop, type LabEngine } from "./physics/LabEngine";
-import { ROCKET_HEIGHT, ROCKET_WIDTH, type BodySample, type ThingSpec } from "./physics/things";
+import { ROCKET_HEIGHT, ROCKET_WIDTH, type BodySample, type PlanetSpec, type ThingSpec } from "./physics/things";
 
 /** How much of the world the canvas shows, in metres. */
 export interface WorldView {
@@ -25,6 +25,10 @@ const COLOURS = {
 /** Bodies are filled in this order. */
 const BODY_FILLS = ["#ff6b4a", "#2d9cff", "#ffc533", "#22b573"];
 const TRAIL_SECONDS = 1.2;
+/** Around a planet the trail shows the path of the last orbit or so. */
+const ORBIT_TRAIL_SECONDS = 12;
+/** The camera never pulls back further than this many planet radii, so an escaping craft simply leaves. */
+const MAX_ZOOM_RADII = 8;
 
 interface Point {
   x: number;
@@ -36,15 +40,20 @@ export class WorldPainter {
   private readonly trails = new Map<string, { time: number; x: number; y: number }[]>();
   /** The highest a rocket has been, for the altitude strip. */
   private peak = 0;
+  /** Around a planet: metres from its centre to the nearest edge of the view, eased so the zoom glides. */
+  private reach = 0;
 
   /** Forget the motion trails (the experiment restarted). */
   clearTrails(): void {
     this.trails.clear();
     this.peak = 0;
+    this.reach = 0;
   }
 
   /** `width` and `height` are the canvas size in CSS pixels. */
   paint(ctx: CanvasRenderingContext2D, width: number, height: number, engine: LabEngine, view: WorldView): void {
+    const planet = engine.planetGravity?.planet;
+    if (planet) return this.paintPlanetWorld(ctx, width, height, engine, planet);
     const scale = width / view.width;
     const things = engine.currentThings;
     // The camera follows a rocket: once it is above 60% of the view, the view rises with it.
@@ -68,7 +77,7 @@ export class WorldPainter {
     }
     bodies.forEach((body, index) => {
       const sample = samples.get(body.id);
-      if (sample) this.paintTrail(ctx, body.id, sample, engine.time, BODY_FILLS[index % BODY_FILLS.length], toCanvas);
+      if (sample) this.paintTrail(ctx, body.id, sample, engine.time, BODY_FILLS[index % BODY_FILLS.length], toCanvas, TRAIL_SECONDS);
     });
     for (const thing of things) {
       if (thing.kind !== "rope" && thing.kind !== "spring") continue;
@@ -84,6 +93,123 @@ export class WorldPainter {
       if (sample) this.paintBody(ctx, body, sample, BODY_FILLS[index % BODY_FILLS.length], toCanvas, scale, engine.time);
     });
     if (rocket) this.paintAltitude(ctx, width, height, altitude, Math.max(this.peak, view.height));
+  }
+
+  /**
+   * A World with a Planet: the camera centres on the planet and zooms out to hold everything the
+   * bodies have reached lately, the craft fly with long fading trails, and nothing has an "up".
+   */
+  private paintPlanetWorld(ctx: CanvasRenderingContext2D, width: number, height: number, engine: LabEngine, planet: PlanetSpec): void {
+    const bodies = engine.currentThings.filter((thing) => thing.kind === "satellite" || thing.kind === "ball" || thing.kind === "block");
+    const samples = new Map<string, BodySample>();
+    for (const body of bodies) {
+      const sample = engine.sample(body.id);
+      if (sample) samples.set(body.id, sample);
+    }
+    // A margin of a quarter, so a craft and its label stay inside the frame.
+    let reach = planet.radius * 1.5;
+    for (const point of [...samples.values(), ...[...this.trails.values()].flat()]) {
+      reach = Math.max(reach, Math.hypot(point.x, point.y) * 1.25);
+    }
+    reach = Math.min(reach, planet.radius * MAX_ZOOM_RADII);
+    this.reach = this.reach ? this.reach + (reach - this.reach) * 0.04 : reach;
+    const scale = Math.min(width, height) / (2 * this.reach);
+    const toCanvas = (point: Point): Point => ({ x: width / 2 + point.x * scale, y: height / 2 - point.y * scale });
+
+    ctx.fillStyle = COLOURS.background;
+    ctx.fillRect(0, 0, width, height);
+    // Faint rings one planet radius apart give the scene a scale, like the grid does elsewhere.
+    ctx.strokeStyle = COLOURS.grid;
+    ctx.lineWidth = 1;
+    for (let ring = 2; ring * planet.radius * scale < Math.hypot(width, height) / 2; ring++) {
+      ctx.beginPath();
+      ctx.arc(width / 2, height / 2, ring * planet.radius * scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    this.paintPlanet(ctx, toCanvas({ x: 0, y: 0 }), planet.radius * scale);
+
+    bodies.forEach((body, index) => {
+      const sample = samples.get(body.id);
+      if (sample) this.paintTrail(ctx, body.id, sample, engine.time, BODY_FILLS[index % BODY_FILLS.length], toCanvas, ORBIT_TRAIL_SECONDS);
+    });
+    bodies.forEach((body, index) => {
+      const sample = samples.get(body.id);
+      if (!sample) return;
+      if (body.kind === "satellite") this.paintSatellite(ctx, body.id, sample, toCanvas);
+      else this.paintBody(ctx, body, sample, BODY_FILLS[index % BODY_FILLS.length], toCanvas, scale, engine.time);
+    });
+  }
+
+  /** A round planet: a soft atmosphere, blue sea and a few green lands. */
+  private paintPlanet(ctx: CanvasRenderingContext2D, centre: Point, radius: number): void {
+    const air = ctx.createRadialGradient(centre.x, centre.y, radius, centre.x, centre.y, radius * 1.12);
+    air.addColorStop(0, "rgba(45, 156, 255, 0.25)");
+    air.addColorStop(1, "rgba(45, 156, 255, 0)");
+    ctx.fillStyle = air;
+    ctx.beginPath();
+    ctx.arc(centre.x, centre.y, radius * 1.12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(centre.x, centre.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#8fd0ff";
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = "#22b573";
+    for (const [x, y, size] of [[-0.35, 0.3, 0.38], [0.4, -0.2, 0.3], [-0.1, -0.55, 0.22], [0.55, 0.5, 0.16]]) {
+      ctx.beginPath();
+      ctx.ellipse(centre.x + x * radius, centre.y - y * radius, size * radius * 1.3, size * radius, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(centre.x, centre.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  /** A small craft pointing the way it moves: body, nose, two solar panels. Drawn at a fixed size so it stays visible when the view zooms out. */
+  private paintSatellite(ctx: CanvasRenderingContext2D, id: string, sample: BodySample, toCanvas: (point: Point) => Point): void {
+    const at = toCanvas(sample);
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(-sample.angle);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.fillStyle = "#2d9cff";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.rect(-5, side > 0 ? 6 : -16, 10, 10);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(-10, -6);
+    ctx.lineTo(6, -6);
+    ctx.lineTo(13, 0);
+    ctx.lineTo(6, 6);
+    ctx.lineTo(-10, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ff6b4a";
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = COLOURS.label;
+    ctx.strokeStyle = COLOURS.labelHalo;
+    ctx.lineWidth = 4;
+    ctx.font = "600 13px ui-rounded, ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.strokeText(id, at.x, at.y - 18);
+    ctx.fillText(id, at.x, at.y - 18);
   }
 
   /** A strip up the right edge: where the rocket is between the ground and the highest it has been. */
@@ -198,12 +324,13 @@ export class WorldPainter {
     time: number,
     colour: string,
     toCanvas: (point: Point) => Point,
+    seconds: number,
   ): void {
     const trail = this.trails.get(id) ?? [];
     this.trails.set(id, trail);
     const last = trail[trail.length - 1];
     if (!last || time > last.time) trail.push({ time, x: sample.x, y: sample.y });
-    while (trail.length > 0 && trail[0].time < time - TRAIL_SECONDS) trail.shift();
+    while (trail.length > 0 && trail[0].time < time - seconds) trail.shift();
     if (trail.length < 2) return;
 
     ctx.strokeStyle = colour;

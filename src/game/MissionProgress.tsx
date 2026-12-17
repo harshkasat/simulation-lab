@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Stars } from "@/lab/parts/Stars";
 import { useGame } from "./GameProvider";
 import { MissionIcon } from "./MissionIcon";
@@ -92,7 +92,7 @@ export function BuildingLab({ question, program }: { question: string; program: 
 }
 
 /** Shown once Learn is unlocked: the mission is over, with stars or with the answer shown. */
-export function MissionComplete({ onPlay, onHome }: { onPlay: (mission: Mission) => void; onHome: () => void }) {
+export function MissionComplete({ onPlay, onHome, children }: { onPlay: (mission: Mission) => void; onHome: () => void; children?: ReactNode }) {
   const { progress, run, steps } = useGame();
   if (run.shape === null || steps.learn.state !== "done") return null;
   const next = nextMission(progress, run.id ?? undefined);
@@ -112,6 +112,7 @@ export function MissionComplete({ onPlay, onHome }: { onPlay: (mission: Mission)
         <p>{line}</p>
       </div>
       <div className="complete__actions">
+        {children}
         <button type="button" className="btn btn--quiet" onClick={onHome}>
           Mission map
         </button>

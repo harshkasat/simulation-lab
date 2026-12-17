@@ -1,7 +1,8 @@
 "use client";
 
 import { Renderer } from "@openuidev/react-lang";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
+import { DailyCard } from "@/game/DailyCard";
 import { GameProvider, useGame } from "@/game/GameProvider";
 import { InventBox, MissionMap } from "@/game/MissionMap";
 import { BuildingLab, BuildSteps, MissionComplete, MissionSteps } from "@/game/MissionProgress";
@@ -9,12 +10,15 @@ import { MISSIONS, ownMissionId, type Mission } from "@/game/missions";
 import { TopBar } from "@/game/TopBar";
 import { FreshProvider } from "@/lab/parts/highlight";
 import { closest, recordings } from "@/lab/recordings";
+import { MissionLink } from "@/lab/share/MissionLink";
+import { ShareButton } from "@/lab/share/ShareButton";
 import { AnswerError, connectSource, ReplaySource, type AnswerSource } from "@/lab/stream/AnswerSource";
 import { ExperimentSession } from "@/lab/stream/ExperimentSession";
 import { ProgramDiff } from "@/lab/stream/ProgramDiff";
 import { library } from "@/lib/library";
 
 const FRESH_MS = 5000;
+const VOTE_URL = "https://www.burnthechat.com/leaderboard/?project=6a5cb072-0af0-4a59-9594-02a0df205b54";
 
 /** The wait for a remix, with a sense of time. */
 function RemixWait() {
@@ -59,6 +63,9 @@ function Lab() {
   const [remix, setRemix] = useState<{ summary: string; changed: boolean } | null>(null);
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const experiment = useRef<HTMLDivElement>(null);
+  // A mission opened from a friend's link, and a link that could not be opened.
+  const [isShared, setIsShared] = useState(false);
+  const [brokenLink, setBrokenLink] = useState(false);
 
   useEffect(() => {
     void connectSource().then(setSource);
@@ -66,7 +73,7 @@ function Lab() {
   }, []);
 
   /** Start a new mission (the answer replaces the experiment) or ask a follow-up (the answer patches it). */
-  async function ask(asked: string, isFollowUp = false, fromExample = false) {
+  async function ask(asked: string, isFollowUp = false, fromExample = false, sharedProgram?: string) {
     if (!asked.trim()) return;
     running.current?.abort();
     const controller = new AbortController();
@@ -78,10 +85,18 @@ function Lab() {
       setIsUpdating(true);
     } else {
       // Without a model a typed question plays the closest recording, so it scores as that mission.
-      const recorded = fromExample || !source.live ? closest(asked, recordings) : undefined;
-      game.handle({ type: "missionStarted", id: recorded?.id ?? ownMissionId(asked), own: source.live && !fromExample });
+      // A shared lab scores as a curated mission only when it was asked as one.
+      const recorded =
+        sharedProgram !== undefined
+          ? recordings.find((entry) => entry.question === asked)
+          : fromExample || !source.live
+            ? closest(asked, recordings)
+            : undefined;
+      game.handle({ type: "missionStarted", id: recorded?.id ?? ownMissionId(asked), own: source.live && !fromExample && sharedProgram === undefined });
       setQuestion(asked);
-      setIsExample(fromExample);
+      setIsExample(fromExample || sharedProgram !== undefined);
+      setIsShared(false);
+      setBrokenLink(false);
       setExperimentNumber((count) => count + 1);
       setIsStreaming(true);
     }
@@ -97,14 +112,18 @@ function Lab() {
         setFresh(new Set(diff.labels));
         window.setTimeout(() => setFresh(new Set()), FRESH_MS);
         experiment.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else await session.ask(fromExample ? examples : source, asked, controller.signal);
+      } else {
+        // A shared lab is replayed from its link: no model call.
+        const from = sharedProgram !== undefined ? new ReplaySource(60, sharedProgram) : fromExample ? examples : source;
+        await session.ask(from, asked, controller.signal);
+      }
     } catch (error) {
       if (controller.signal.aborted) return;
       const canRetry = !(error instanceof AnswerError) || error.canRetry;
       setProblem({
         message: error instanceof AnswerError ? error.message : "Something went wrong. Try again.",
         isFollowUp,
-        retry: canRetry ? () => void ask(asked, isFollowUp, fromExample) : undefined,
+        retry: canRetry ? () => void ask(asked, isFollowUp, fromExample, sharedProgram) : undefined,
       });
     } finally {
       if (running.current === controller) {
@@ -125,6 +144,28 @@ function Lab() {
     window.scrollTo({ top: 0 });
     void ask(mission.recording.question, false, true);
   };
+  /** Open the mission a share link in the address bar carries, then take the link out of the address bar. */
+  const openLink = useEffectEvent(async () => {
+    const shared = await new MissionLink().read(window.location.hash);
+    if (!shared) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    window.scrollTo({ top: 0 });
+    if (shared === "broken") {
+      goHome();
+      setBrokenLink(true);
+      return;
+    }
+    const mission = shared.kind === "mission" ? MISSIONS.find((entry) => entry.id === shared.id) : undefined;
+    if (mission) void ask(mission.recording.question, false, true);
+    else if (shared.kind === "lab") void ask(shared.question, false, false, shared.program);
+    setIsShared(true);
+  });
+  useEffect(() => {
+    const onHashChange = () => void openLink();
+    onHashChange();
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
   const submitFollowUp = (event: FormEvent) => {
     event.preventDefault();
     void ask(followUpDraft, true);
@@ -143,7 +184,19 @@ function Lab() {
 
       {question === null ? (
         <>
+          {brokenLink ? (
+            <div className="notice" role="alert">
+              <strong>This link looks broken</strong>
+              <p>It may have been cut short when it was copied. Ask your friend to share it again, or pick a mission below.</p>
+              <div className="notice__actions">
+                <button type="button" className="btn btn--quiet" onClick={() => setBrokenLink(false)}>
+                  Back to the mission map
+                </button>
+              </div>
+            </div>
+          ) : null}
           <InventBox live={source.live} onAsk={(asked) => void ask(asked)} />
+          <DailyCard onPlay={play} />
           <MissionMap onPlay={play} />
         </>
       ) : (
@@ -153,6 +206,15 @@ function Lab() {
               ← Mission map
             </button>
             <span className="mission-bar__tag">{missionNumber > 0 ? `Mission ${missionNumber} · ${MISSIONS[missionNumber - 1].name}` : "Your own mission"}</span>
+            {isShared ? (
+              <span className="shared-mark">
+                Shared mission
+                <a href={VOTE_URL} target="_blank" rel="noopener noreferrer">
+                  Vote for Simulation Lab
+                </a>
+              </span>
+            ) : null}
+            {program && !isStreaming ? <ShareButton question={question} program={program} text="Try this Simulation Lab mission with me:" /> : null}
             {isBuilding ? null : isStreaming ? <BuildSteps program={program} /> : program ? <MissionSteps /> : null}
           </div>
 
@@ -170,7 +232,9 @@ function Lab() {
 
           {program && !isStreaming ? (
             <>
-              <MissionComplete onPlay={play} onHome={goHome} />
+              <MissionComplete onPlay={play} onHome={goHome}>
+                <ShareButton question={question} program={program} text="I just beat this science challenge in Simulation Lab, can you?" />
+              </MissionComplete>
               <div className="follow-up">
                 <h3>Remix this lab</h3>
                 <p>

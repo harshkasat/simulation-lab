@@ -18,10 +18,14 @@ export interface Progress {
   streak: number;
   /** The last day the student played, as YYYY-MM-DD in local time. */
   lastDay: string | null;
+  /** Missions of the day finished on consecutive days, as of lastDailyDay. */
+  dailyStreak: number;
+  /** The last day the mission of the day was finished, as YYYY-MM-DD in local time. */
+  lastDailyDay: string | null;
 }
 
 export function emptyProgress(): Progress {
-  return { xp: 0, missions: {}, correctPredictions: 0, ownMissions: 0, followUps: 0, badges: [], streak: 0, lastDay: null };
+  return { xp: 0, missions: {}, correctPredictions: 0, ownMissions: 0, followUps: 0, badges: [], streak: 0, lastDay: null, dailyStreak: 0, lastDailyDay: null };
 }
 
 /** Where progress is kept between visits. */

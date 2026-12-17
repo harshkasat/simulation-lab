@@ -16,6 +16,8 @@ export interface ScoringRules {
   challenge(stars: number, bestBefore: number): number;
   /** XP for the first follow-up question on a mission. */
   followUp(): number;
+  /** Bonus XP for finishing the mission of the day, paid once a day. */
+  dailyBonus(): number;
 }
 
 /**
@@ -43,5 +45,9 @@ export class StandardScoring implements ScoringRules {
 
   followUp(): number {
     return 5;
+  }
+
+  dailyBonus(): number {
+    return 25;
   }
 }

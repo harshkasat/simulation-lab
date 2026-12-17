@@ -2,11 +2,13 @@
 
 import { useRef } from "react";
 import { BADGES, RANKS, missionsDone, rankFor, totalStars } from "./catalogue";
+import { liveDailyStreak } from "./daily";
 import { useGame } from "./GameProvider";
+import { useClock } from "./useClock";
 
 const icon = { width: 20, height: 20, viewBox: "0 0 24 24", "aria-hidden": true } as const;
 
-const Flame = () => (
+export const Flame = () => (
   <svg {...icon} className="icon icon--flame">
     <path d="M12 2c1 4 5 5.500 5 10.500A5 5 0 0 1 7 12.500c0-1.800.8-3 1.800-4 .2 1.600 1 2.500 2 2.500C11.800 8 10.500 5 12 2z" />
   </svg>
@@ -33,6 +35,8 @@ const Speaker = ({ on }: { on: boolean }) => (
 export function TopBar({ live, onHome }: { live: boolean; onHome: () => void }) {
   const { progress, soundOn, toggleSound } = useGame();
   const shelf = useRef<HTMLDialogElement>(null);
+  const now = useClock();
+  const streak = now ? liveDailyStreak(progress, now) : 0;
   const standing = rankFor(progress.xp);
   const open = () => shelf.current?.showModal();
 
@@ -55,10 +59,10 @@ export function TopBar({ live, onHome }: { live: boolean; onHome: () => void }) 
           </span>
           <span className="rank__xp">{progress.xp} XP</span>
         </button>
-        <span className="stat" title="Days played in a row">
+        <span className="stat" title="Missions of the day finished in a row">
           <Flame />
-          {progress.streak}
-          <span className="visually-hidden"> day streak</span>
+          {streak}
+          <span className="visually-hidden"> day daily streak</span>
         </span>
         <span className="stat" title="Stars earned">
           <Star />
@@ -87,7 +91,7 @@ export function TopBar({ live, onHome }: { live: boolean; onHome: () => void }) 
           </button>
         </form>
         <p className="shelf__summary">
-          <b>{progress.xp} XP</b> · Missions solved: {missionsDone(progress)} · {totalStars(progress)} stars · {progress.streak} day streak
+          <b>{progress.xp} XP</b> · Missions solved: {missionsDone(progress)} · {totalStars(progress)} stars · {streak} day daily streak
           {standing.next ? ` · ${standing.next.xp - progress.xp} XP to ${standing.next.name}` : " · top rank reached"}
         </p>
         <h3>Ranks</h3>

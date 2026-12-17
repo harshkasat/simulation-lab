@@ -105,7 +105,7 @@ function WorldView({ props }: { props: z.infer<typeof worldProps> }) {
         <button type="button" className="lab-button" onClick={restart} disabled={isStreaming}>
           Restart
         </button>
-        <span className="lab-world__note">gravity {gravity} m/s²</span>
+        <span className="lab-world__note">{thingsKey.includes('"kind":"planet"') ? "gravity pulls towards the planet's centre" : `gravity ${gravity} m/s²`}</span>
       </figcaption>
     </figure>
   );
@@ -117,7 +117,8 @@ export const World = defineComponent({
     "The simulated 2D world: a canvas that runs real physics on the things in it, with play, pause and " +
     "restart. Distances are in metres, x to the right and y up; (0, 0) is the bottom-left corner and the " +
     "view is `width` m wide (default 8) and `height` m tall (default 5). Keep every thing inside it. " +
-    "gravity in m/s² (default 9.8; the Moon is 1.62). Use one World per Experiment.",
+    "gravity in m/s² (default 9.8; the Moon is 1.62). Use one World per Experiment. With a Planet in it, the " +
+    "planet's own pull replaces `gravity` and the view frames the planet and the orbit by itself.",
   props: worldProps,
   component: WorldView,
 });

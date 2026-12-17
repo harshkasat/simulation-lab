@@ -54,4 +54,6 @@ export const BADGES: Badge[] = [
   { id: "remixer", name: "Remixer", how: "Change a lab with a follow-up question", xp: 10, earned: (p) => p.followUps >= 1 },
   { id: "lab-regular", name: "Lab Regular", how: "Solve five missions", xp: 50, earned: (p) => missionsDone(p) >= 5 },
   { id: "on-a-roll", name: "On a Roll", how: "Play three days in a row", xp: 30, earned: (p) => p.streak >= 3 },
+  { id: "daily-habit", name: "Daily Habit", how: "Finish the mission of the day three days in a row", xp: 40, earned: (p) => p.dailyStreak >= 3 },
+  { id: "week-of-wonder", name: "Week of Wonder", how: "Finish the mission of the day seven days in a row", xp: 100, earned: (p) => p.dailyStreak >= 7 },
 ];

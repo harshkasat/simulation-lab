@@ -1,7 +1,7 @@
 import { recordings, type Recording } from "../lab/recordings";
 import type { Progress } from "./progress";
 
-export type Difficulty = "Easy" | "Medium" | "Tricky";
+export type Difficulty = "Easy" | "Medium" | "Tricky" | "Hard";
 
 /** A curated mission: a recorded experiment with a name and a place on the map. */
 export interface Mission {
@@ -20,6 +20,7 @@ const DETAILS: Record<string, { name: string; topic: string; difficulty: Difficu
   spring: { name: "Boing!", topic: "Springs", difficulty: "Medium" },
   interest: { name: "Money Machine", topic: "Money maths", difficulty: "Medium" },
   rocket: { name: "Lift-Off", topic: "Rockets", difficulty: "Medium" },
+  orbit: { name: "Into Orbit", topic: "Orbits", difficulty: "Hard" },
 };
 
 /** The mission map, in playing order. A recording with no details still appears, under its question. */

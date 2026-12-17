@@ -45,6 +45,14 @@ const schemas = {
     x: z.number().default(0),
     y: z.number().default(0),
   }),
+  Planet: z.object({ id, mass: z.number().min(10).max(5000), radius: z.number().min(1).max(20) }),
+  Satellite: z.object({
+    id,
+    height: z.number().min(0).max(40).default(1.5),
+    speed: z.number().min(0).max(30),
+    angle: z.number().min(-90).max(90).default(0),
+    mass: mass.default(1),
+  }),
   Ground: z.object({ id, y: z.number().default(0) }),
   Ramp: z.object({ id, x: z.number(), y: z.number(), length: z.number().min(0.5).max(30), angle: z.number().min(0).max(80) }),
   Wall: z.object({ id, x: z.number(), y: z.number(), width: size(30), height: size(30) }),
@@ -98,6 +106,31 @@ export const Rocket = defineComponent({
   component: drawsNothing,
 });
 
+export const Planet = defineComponent({
+  name: "Planet",
+  description:
+    "A toy planet, drawn round, whose gravity pulls every free body towards its centre, weaker with distance " +
+    "squared (inverse-square, as for real planets and moons). A World with a Planet uses this pull instead of " +
+    "its `gravity`, has no up or down, and frames the planet and anything going round it; give it no Ground, " +
+    "Ramp, Wall, Rope, Spring or Rocket. mass: toy units (its gravity constant is 1, so mass 245 with radius 5 " +
+    "pulls with Earth's 9.8 m/s² at the surface). radius in m. Speed for a circular orbit at r m from the " +
+    "centre: @Sqrt(mass / r); escape speed is 1.41 times that.",
+  props: schemas.Planet,
+  component: drawsNothing,
+});
+
+export const Satellite = defineComponent({
+  name: "Satellite",
+  description:
+    "A small craft (satellite, cannonball, spaceship or moon) launched from `height` m above the top of the " +
+    "World's Planet at `speed` m/s, `angle` degrees above straight sideways (default 0 = sideways). Only works " +
+    "with a Planet. Slower than orbit speed it falls back and lands on the planet; at orbit speed it goes round " +
+    "in a circle; faster it swings out in an oval; past 1.41 times orbit speed it escapes. Any change relaunches " +
+    "it. mass in kg (does not change the orbit). Meters: altitude (m above the surface), speed, orbits.",
+  props: schemas.Satellite,
+  component: drawsNothing,
+});
+
 export const Ground = defineComponent({
   name: "Ground",
   description: "Flat fixed floor across the whole world, with its top at height y (default 0).",
@@ -141,7 +174,7 @@ export const Spring = defineComponent({
   component: drawsNothing,
 });
 
-export const thingParts = [Ball, Block, Rocket, Ground, Ramp, Wall, Rope, Spring];
+export const thingParts = [Ball, Block, Rocket, Planet, Satellite, Ground, Ramp, Wall, Rope, Spring];
 
 /** Turn one child of a World into a thing spec, or null while it is incomplete or not a thing. */
 export function toThingSpec(node: unknown): ThingSpec | null {

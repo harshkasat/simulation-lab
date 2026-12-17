@@ -39,7 +39,14 @@ export class TeachingInstructions {
     ];
     if ("Rocket" in spec.components) {
       rules.push(
-        "A question about rockets, launches, jetpacks or anything pushed by an engine is in scope: build it with `Rocket`, with sliders for its thrust and its fuel, meters for its height, its highest point and its fuel left, and default values where the thrust is only a little more than its weight at launch. Do not apologise in the note for such a question. Only circling a planet in orbit cannot be simulated.",
+        "A question about rockets, launches, jetpacks or anything pushed by an engine is in scope: build it with `Rocket`, with sliders for its thrust and its fuel, meters for its height, its highest point and its fuel left, and default values where the thrust is only a little more than its weight at launch. Do not apologise in the note for such a question.",
+      );
+    }
+    if ("Planet" in spec.components && "Satellite" in spec.components) {
+      rules.push(
+        "A question about orbits, satellites, the Moon going round the Earth, how things stay in space, falling round a planet or escape speed is in scope: build a World with exactly one `Planet` and one `Satellite` (and nothing else in it; a Rocket cannot orbit). " +
+          "Use Planet mass 245 and radius 5 unless the question needs otherwise, launch height about 1.5, and a slider for the satellite's sideways launch speed from about 2 to 12 m/s (and its height if useful), defaulting below orbit speed so the satellite falls back at the start. Orbit speed is @Sqrt(mass / (radius + height)), about 6.1 m/s for these values; escape speed is 1.41 times that. " +
+          "Meters: the satellite's altitude, speed and orbits; a Graph of its altitude. The challenge watches the orbits meter with target 1 and tolerance 0.05 (one full trip round without crashing or escaping). The takeaway explains that an orbit is falling while moving sideways so fast that the ground curves away beneath you.",
       );
     }
     if (turn.isFollowUp) rules.push(this.followUpRule(root));

@@ -87,16 +87,27 @@ class MaxHeight implements Quantity {
   measure({ time, body }: Reading): number | null {
     if (!body) return null;
     // Time jumping back means a restart: the record starts again.
-    if (this.peak === null || time < this.lastTime) this.peak = body.y;
+    if (this.peak === null || time < this.lastTime) this.peak = heightOf(body);
     this.lastTime = time;
-    this.peak = Math.max(this.peak, body.y);
+    this.peak = Math.max(this.peak, heightOf(body));
     return this.peak;
   }
 
   reset(): void {}
 }
 
+/** Trips round the planet since the start, in either direction (null outside a planet World). */
+class Orbits implements Quantity {
+  measure({ body }: Reading): number | null {
+    return body?.around === undefined ? null : Math.abs(body.around) / (2 * Math.PI);
+  }
+
+  reset(): void {}
+}
+
 const speedOf = (body: BodySample) => Math.hypot(body.vx, body.vy);
+/** Height above the ground: above a planet's surface in a planet World, above y = 0 otherwise. */
+const heightOf = (body: BodySample) => body.altitude ?? body.y;
 
 export const QUANTITY_NAMES = [
   "time",
@@ -108,17 +119,21 @@ export const QUANTITY_NAMES = [
   "period",
   "maxHeight",
   "fuel",
+  "altitude",
+  "orbits",
 ] as const;
 export type QuantityName = (typeof QUANTITY_NAMES)[number];
 
 export const QUANTITIES: Record<QuantityName, { unit: string; create: () => Quantity }> = {
   time: { unit: "s", create: () => new ElapsedTime() },
   speed: { unit: "m/s", create: () => new InstantQuantity(speedOf) },
-  height: { unit: "m", create: () => new InstantQuantity((body) => body.y) },
+  height: { unit: "m", create: () => new InstantQuantity(heightOf) },
   distance: { unit: "m", create: () => new Distance() },
   kineticEnergy: { unit: "J", create: () => new InstantQuantity((body) => 0.5 * body.mass * speedOf(body) ** 2) },
   potentialEnergy: { unit: "J", create: () => new InstantQuantity((body, gravity) => body.mass * gravity * body.y) },
   period: { unit: "s", create: () => new Period() },
   maxHeight: { unit: "m", create: () => new MaxHeight() },
   fuel: { unit: "kg", create: () => new InstantQuantity((body) => body.fuel ?? 0) },
+  altitude: { unit: "m", create: () => new InstantQuantity(heightOf) },
+  orbits: { unit: "orbits", create: () => new Orbits() },
 };

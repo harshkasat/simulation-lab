@@ -1,5 +1,6 @@
 import Matter from "matter-js";
 import { CoulombFriction } from "./CoulombFriction";
+import { OrbitSystem } from "./OrbitSystem";
 import {
   fuelLeft,
   ROCKET_HEIGHT,
@@ -78,6 +79,8 @@ export class LabEngine {
   private readonly bodies = new Map<string, Matter.Body>();
   private pendingSeconds = 0;
   private elapsedSeconds = 0;
+  /** Set when the World has a Planet: then the planet's pull moves the free bodies, not Matter. */
+  private orbit: OrbitSystem | null = null;
 
   /** Simulated seconds since the experiment (re)started. */
   get time(): number {
@@ -90,6 +93,11 @@ export class LabEngine {
 
   get currentThings(): readonly ThingSpec[] {
     return this.things;
+  }
+
+  /** The planet's gravity, when the World has a Planet. */
+  get planetGravity(): OrbitSystem | null {
+    return this.orbit;
   }
 
   /**
@@ -128,6 +136,7 @@ export class LabEngine {
   }
 
   sample(id: string): BodySample | null {
+    if (this.orbit) return this.orbit.sample(id);
     const body = this.bodies.get(id);
     if (!body) return null;
     const velocity = Matter.Body.getVelocity(body); // pixels per 1/60 s
@@ -146,6 +155,11 @@ export class LabEngine {
   }
 
   private step(): void {
+    if (this.orbit) {
+      this.orbit.step(STEP_SECONDS);
+      this.elapsedSeconds += STEP_SECONDS;
+      return;
+    }
     this.friction.apply(this.engine, this.gravity, STEP_SECONDS);
     for (const thing of this.things) {
       if (thing.kind === "spring") this.pullSpring(thing);
@@ -230,6 +244,10 @@ export class LabEngine {
     this.pendingSeconds = 0;
     this.elapsedSeconds = 0;
     this.applyGravity();
+    // ponytail: a planet World runs only planet gravity (no surfaces, ropes or rockets); mixing both needs a combined integrator.
+    const planet = this.things.find((thing) => thing.kind === "planet");
+    this.orbit = planet ? new OrbitSystem(planet, this.things) : null;
+    if (this.orbit) return;
 
     const surfaces = new Map<string, SurfaceSpec>();
     for (const thing of this.things) {
@@ -253,6 +271,7 @@ export class LabEngine {
   /** Apply live props to the running simulation. `previous` is the same list before the change. */
   private tune(previous: ThingSpec[]): void {
     this.applyGravity();
+    if (this.orbit) return;
     this.things.forEach((thing, index) => {
       if (thing.kind === "ball" || thing.kind === "block") {
         const body = this.bodies.get(thing.id);

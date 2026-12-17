@@ -32,7 +32,11 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export class ReplaySource implements AnswerSource {
   readonly live = false;
 
-  constructor(private readonly lineDelayMs = 140) {}
+  /** program: a whole program to play for the first question (a shared lab) instead of the closest recording. */
+  constructor(
+    private readonly lineDelayMs = 140,
+    private readonly program?: string,
+  ) {}
 
   async *answer(messages: ChatMessage[], signal: AbortSignal): AsyncIterable<string> {
     for (const line of this.recordedAnswer(messages).split("\n")) {
@@ -47,6 +51,7 @@ export class ReplaySource implements AnswerSource {
     const asked = messages.filter((message) => message.role === "user").map((message) => message.content);
     const recording = closest(asked[0] ?? "", recordings);
     if (asked.length <= 1) {
+      if (this.program !== undefined) return this.program;
       if (recording) return recording.program;
       throw new AnswerError(
         "This demo is in replay mode: no model is connected, so it can only play its recorded experiments, " +

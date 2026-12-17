@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./MissionIcon.css";
 
 const INK = "#231f3d";
 const line = { stroke: INK, strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
@@ -51,6 +52,15 @@ const DRAWINGS: Record<string, ReactNode> = {
       <path d="M24 30l-9 10 9 0zM40 30l9 10-9 0z" fill="#ff6b4a" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
       <circle cx="32" cy="22" r="5" fill="#2d9cff" stroke={INK} strokeWidth="3" />
       <path {...line} stroke="#ffc533" strokeWidth="4" d="M28 46v8M36 46v10" />
+    </>
+  ),
+  orbit: (
+    <>
+      <ellipse cx="32" cy="32" rx="27" ry="15" fill="none" stroke={INK} strokeWidth="2.500" strokeDasharray="2 6" strokeLinecap="round" transform="rotate(-20 32 32)" />
+      <circle cx="32" cy="32" r="12" fill="#8fd0ff" stroke={INK} strokeWidth="3" />
+      <path d="M25 28c3-3 7-2 8 1s-3 5-6 3zM35 37c2-2 5-1 5 1s-3 3-5 1z" fill="#22b573" />
+      <path d="M50 14l4 4-4 4-4-4z" fill="#fff" stroke={INK} strokeWidth="2.500" strokeLinejoin="round" />
+      <path d="M45 10l-3 3M55 22l3 3" stroke="#2d9cff" strokeWidth="4" strokeLinecap="round" />
     </>
   ),
   flask: (
