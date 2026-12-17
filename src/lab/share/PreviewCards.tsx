@@ -1,7 +1,9 @@
 import { ImageResponse } from "next/og";
 import type { ReactElement, ReactNode } from "react";
 import { drawingFor } from "../../game/MissionDrawings";
+import { RANKS } from "../../game/catalogue";
 import type { Mission, Subject } from "../../game/missions";
+import { AchievementCode, type Achievement } from "./Achievement";
 import { LinkPreview } from "./LinkPreview";
 
 type Font = { name: string; data: ArrayBuffer; weight: 600 | 700 | 800; style: "normal" };
@@ -83,6 +85,59 @@ export class PreviewCards {
     );
   }
 
+  /** A student's shared achievement: stars on a mission, a badge or a new rank, with a challenge to friends. */
+  async achievement(achievement: Achievement, codes = new AchievementCode()): Promise<ImageResponse> {
+    const mission = codes.missionFor(achievement);
+    const badge = codes.badgeFor(achievement);
+    const level = RANKS.findIndex((rank) => rank.name === achievement.rank) + 1;
+    const view =
+      achievement.kind === "badge"
+        ? { chip: "Badge unlocked", title: badge?.name ?? "", line: badge?.how ?? "", xp: badge?.xp ?? 0, dare: "Can you get it too?" }
+        : achievement.kind === "rank"
+          ? { chip: "Rank up!", title: `Ranked up to ${achievement.rank}`, line: `Level ${level} of ${RANKS.length}`, xp: 0, dare: "Can you catch me?" }
+          : { chip: "Mission complete!", title: mission?.name ?? "", line: "", xp: achievement.xp, dare: "Can you beat my score?" };
+    return this.render(
+      <Frame>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, alignSelf: "stretch", paddingRight: 40 }}>
+          <div style={{ display: "flex", gap: 14 }}>
+            <Chip background={SUN} color={INK}>
+              {view.chip}
+            </Chip>
+            <Chip background="#ebe8ff" color="#3d2fc0">
+              {achievement.rank}
+            </Chip>
+          </div>
+          <div style={{ display: "flex", fontFamily: DISPLAY, fontWeight: 600, fontSize: view.title.length > 18 ? 68 : 84, lineHeight: 1.02, color: INK, marginTop: 24 }}>
+            {view.title}
+          </div>
+          {achievement.kind === "mission" ? (
+            <div style={{ display: "flex", gap: 14, marginTop: 18 }}>
+              {[1, 2, 3].map((star) => (
+                <BigStar key={star} filled={star <= achievement.stars} />
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: "flex", fontFamily: TEXT, fontWeight: 700, fontSize: 34, color: "#5f5b7a", marginTop: 16 }}>{view.line}</div>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 22 }}>
+            {view.xp > 0 ? (
+              <div style={{ display: "flex", padding: "6px 24px", borderRadius: 999, background: SUN, border: `3px solid ${INK}`, fontFamily: DISPLAY, fontWeight: 600, fontSize: 38, color: INK }}>
+                {`+${view.xp} XP`}
+              </div>
+            ) : null}
+            <div style={{ display: "flex", fontFamily: TEXT, fontWeight: 800, fontSize: 38, color: PRIMARY }}>{view.dare}</div>
+          </div>
+          <Footer />
+        </div>
+        {achievement.kind === "mission" && mission ? (
+          <Tile id={mission.id} size={400} />
+        ) : (
+          <Medal size={400}>{achievement.kind === "badge" ? <TrophyIcon size={240} /> : <span style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 220, color: INK }}>{level}</span>}</Medal>
+        )}
+      </Frame>,
+    );
+  }
+
   async site(): Promise<ImageResponse> {
     return this.render(
       <Frame column>
@@ -148,23 +203,42 @@ function Footer() {
 /** A mission drawing on a white card with the app's flat drop shadow and a sunny disc behind it. */
 function Tile({ id, size }: { id: string; size: number }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: size,
-        height: size,
-        flexShrink: 0,
-        borderRadius: size * 0.16,
-        background: "#ffffff",
-        border: `4px solid ${INK}`,
-        boxShadow: `0 ${size * 0.03}px 0 ${INK}`,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: size * 0.82, height: size * 0.82, borderRadius: 999, background: "#fff1c7" }}>
-        <Drawing id={id} size={size * 0.7} />
-      </div>
+    <Medal size={size}>
+      <Drawing id={id} size={size * 0.7} />
+    </Medal>
+  );
+}
+
+const STAR_PATH = "M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z";
+
+/** A star the size of a thumbnail's headline: sunny and filled when earned, an outline when not. */
+function BigStar({ filled }: { filled: boolean }) {
+  return (
+    <svg width={86} height={86} viewBox="0 0 24 24">
+      <path d={STAR_PATH} fill={filled ? SUN : "#ffffff"} stroke={filled ? INK : "#c9c4e0"} strokeWidth={1.6} strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function TrophyIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <path
+        d="M7 3h10v3h3v2a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V6h3zm0 5H6a2 2 0 0 0 1.2 1.8zm10 0v1.8A2 2 0 0 0 18 8z"
+        fill={SUN}
+        stroke={INK}
+        strokeWidth={0.8}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** A white card with the app's flat drop shadow and a sunny disc holding anything: a drawing, a trophy, a level number. */
+function Medal({ size, children }: { size: number; children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: size, height: size, flexShrink: 0, borderRadius: size * 0.16, background: "#ffffff", border: `4px solid ${INK}`, boxShadow: `0 ${size * 0.03}px 0 ${INK}` }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: size * 0.82, height: size * 0.82, borderRadius: 999, background: "#fff1c7" }}>{children}</div>
     </div>
   );
 }

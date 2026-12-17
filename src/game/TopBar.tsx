@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { Achievements } from "@/lab/share/Achievement";
+import { ShareOnX } from "@/lab/share/ShareOnX";
 import { BADGES, RANKS, missionsDone, rankFor, totalStars } from "./catalogue";
 import { liveDailyStreak } from "./daily";
 import { useGame } from "./GameProvider";
@@ -116,6 +118,7 @@ export function TopBar({ live, onHome }: { live: boolean; onHome: () => void }) 
                   <small>{earned ? "Earned" : badge.how}</small>
                 </span>
                 <em>+{badge.xp} XP</em>
+                {earned ? <ShareOnX achievement={Achievements.ofBadge(badge.id, progress.xp)} small /> : null}
               </li>
             );
           })}

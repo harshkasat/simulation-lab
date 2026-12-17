@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MissionProvider, type MissionBoard } from "@/lab/parts/mission";
+import { Achievements } from "@/lab/share/Achievement";
 import type { MissionSteps } from "@/lab/parts/mission";
 import { EMPTY_SNAPSHOT, LabGame, type Reward } from "./LabGame";
 import { browserProgressStore, type Progress } from "./progress";
@@ -27,6 +28,8 @@ export function useGame(): GameContextValue {
 }
 
 const TOAST_MS = 4200;
+/** A toast with a Share on X button stays long enough to tap it. */
+const SHARE_TOAST_MS = 8100;
 const serverSnapshot = () => EMPTY_SNAPSHOT;
 
 /** Runs one game for the page: gives the lab parts their mission board and shows each reward as it is earned. */
@@ -48,8 +51,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       game.onReward((reward: Reward) => {
         const id = ++toastCount.current;
         sounds.play(reward.celebrate ? "win" : "earn");
-        setToasts((shown) => [...shown, { id, reward }]);
-        window.setTimeout(() => setToasts((shown) => shown.filter((toast) => toast.id !== id)), TOAST_MS);
+        const { run, progress } = game.snapshot();
+        const share = Achievements.ofReward(reward, run, progress.xp);
+        setToasts((shown) => [...shown, { id, reward, share }]);
+        window.setTimeout(() => setToasts((shown) => shown.filter((toast) => toast.id !== id)), share ? SHARE_TOAST_MS : TOAST_MS);
       }),
     [game, sounds],
   );

@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Stars } from "@/lab/parts/Stars";
+import { Achievements } from "@/lab/share/Achievement";
+import { ShareOnX } from "@/lab/share/ShareOnX";
 import { useGame } from "./GameProvider";
 import { MissionIcon } from "./MissionIcon";
 import { nextMission, type Mission } from "./missions";
@@ -96,6 +98,7 @@ export function MissionComplete({ onPlay, onHome, children }: { onPlay: (mission
   const { progress, run, steps } = useGame();
   if (run.shape === null || steps.learn.state !== "done") return null;
   const next = nextMission(progress, run.id ?? undefined);
+  const brag = Achievements.ofRun(run, progress.xp);
   const line = run.revealed
     ? "You asked for the answer this time. Replay the mission to earn its stars."
     : run.stars === 3
@@ -112,6 +115,7 @@ export function MissionComplete({ onPlay, onHome, children }: { onPlay: (mission
         <p>{line}</p>
       </div>
       <div className="complete__actions">
+        {brag ? <ShareOnX achievement={brag} /> : null}
         {children}
         <button type="button" className="btn btn--quiet" onClick={onHome}>
           Mission map

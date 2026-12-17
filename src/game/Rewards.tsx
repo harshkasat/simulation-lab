@@ -1,10 +1,14 @@
 import { Fragment, type CSSProperties } from "react";
 import { Stars } from "@/lab/parts/Stars";
+import type { Achievement } from "@/lab/share/Achievement";
+import { ShareOnX } from "@/lab/share/ShareOnX";
 import type { Reward } from "./LabGame";
 
 export interface Toast {
   id: number;
   reward: Reward;
+  /** A badge or rank-up to brag about; null when the reward has neither. */
+  share: Achievement | null;
 }
 
 const CONFETTI_PIECES = 36;
@@ -24,10 +28,10 @@ function Confetti() {
 export function RewardToasts({ toasts }: { toasts: Toast[] }) {
   return (
     <div className="rewards" aria-live="polite">
-      {toasts.map(({ id, reward }) => (
+      {toasts.map(({ id, reward, share }) => (
         <Fragment key={id}>
           {reward.celebrate ? <Confetti /> : null}
-          <div className="reward">
+          <div className={share ? "reward reward--share" : "reward"}>
           <p className="reward__main">
             {reward.xp > 0 ? <span className="reward__xp">+{reward.xp} XP</span> : null}
             <strong>{reward.title}</strong>
@@ -48,6 +52,7 @@ export function RewardToasts({ toasts }: { toasts: Toast[] }) {
               Rank up! New rank: <b>{reward.rank.name}</b>
             </p>
           ) : null}
+          {share ? <ShareOnX achievement={share} small /> : null}
           </div>
         </Fragment>
       ))}

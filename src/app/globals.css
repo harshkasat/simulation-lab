@@ -150,6 +150,25 @@ ul {
   color: var(--primary);
 }
 
+/* Share an achievement on X: X's own black. */
+.btn--x {
+  --btn-edge: #000;
+  background: #14171a;
+  color: #fff;
+  box-shadow: 0 4px 0 var(--btn-edge);
+  text-decoration: none;
+}
+
+.btn--x:hover {
+  background: #2b3036;
+}
+
+.btn--small {
+  min-height: 34px;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1210,6 +1229,18 @@ ul {
   font-size: 15px;
 }
 
+/* A reward worth sharing stays longer, and its button can be tapped. */
+.reward--share {
+  pointer-events: auto;
+  animation:
+    pop 450ms cubic-bezier(0.2, 1.4, 0.4, 1),
+    fade-out 400ms ease-in 7.6s forwards;
+}
+
+.reward--share .btn {
+  margin-top: 8px;
+}
+
 .confetti {
   position: fixed;
   inset: 0;
@@ -1951,6 +1982,10 @@ ul {
   /* A toast must still leave: keep its exit, without the movement. */
   .reward {
     animation: fade-out 1ms linear 3.7s forwards !important;
+  }
+
+  .reward--share {
+    animation: fade-out 1ms linear 7.6s forwards !important;
   }
 }
 
