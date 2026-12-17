@@ -3,32 +3,45 @@ import type { Progress } from "./progress";
 
 export type Difficulty = "Easy" | "Medium" | "Tricky" | "Hard";
 
+/** The school subject a mission belongs to: the tabs on the mission map. */
+export const SUBJECTS = ["physics", "finance", "history", "geography", "psychology"] as const;
+export type Subject = (typeof SUBJECTS)[number];
+
 /** A curated mission: a recorded experiment with a name and a place on the map. */
 export interface Mission {
   id: string;
   name: string;
   topic: string;
   difficulty: Difficulty;
+  subject: Subject;
   recording: Recording;
 }
 
-const DETAILS: Record<string, { name: string; topic: string; difficulty: Difficulty }> = {
-  pendulum: { name: "The Heavy Pendulum", topic: "Swinging", difficulty: "Easy" },
-  ramp: { name: "Slippery Slope", topic: "Friction", difficulty: "Easy" },
-  launch: { name: "Sky High", topic: "Throwing", difficulty: "Medium" },
-  collision: { name: "Smash Up", topic: "Collisions", difficulty: "Tricky" },
-  spring: { name: "Boing!", topic: "Springs", difficulty: "Medium" },
-  interest: { name: "Money Machine", topic: "Money maths", difficulty: "Medium" },
-  rocket: { name: "Lift-Off", topic: "Rockets", difficulty: "Medium" },
-  orbit: { name: "Into Orbit", topic: "Orbits", difficulty: "Hard" },
+const DETAILS: Record<string, { name: string; topic: string; difficulty: Difficulty; subject: Subject }> = {
+  pendulum: { name: "The Heavy Pendulum", topic: "Swinging", difficulty: "Easy", subject: "physics" },
+  ramp: { name: "Slippery Slope", topic: "Friction", difficulty: "Easy", subject: "physics" },
+  launch: { name: "Sky High", topic: "Throwing", difficulty: "Medium", subject: "physics" },
+  collision: { name: "Smash Up", topic: "Collisions", difficulty: "Tricky", subject: "physics" },
+  spring: { name: "Boing!", topic: "Springs", difficulty: "Medium", subject: "physics" },
+  interest: { name: "Money Machine", topic: "Money maths", difficulty: "Medium", subject: "finance" },
+  rocket: { name: "Lift-Off", topic: "Rockets", difficulty: "Medium", subject: "physics" },
+  orbit: { name: "Into Orbit", topic: "Orbits", difficulty: "Hard", subject: "physics" },
+  lemonade: { name: "Lemonade Stand", topic: "Prices and profit", difficulty: "Easy", subject: "finance" },
+  rabbits: { name: "Rabbit Island", topic: "Populations", difficulty: "Medium", subject: "geography" },
+  reaction: { name: "How Fast Is Your Brain?", topic: "Reaction time", difficulty: "Easy", subject: "psychology" },
+  news: { name: "Pass It On", topic: "News before phones", difficulty: "Easy", subject: "history" },
 };
 
 /** The mission map, in playing order. A recording with no details still appears, under its question. */
 export const MISSIONS: Mission[] = recordings.map((recording) => ({
   id: recording.id,
-  ...(DETAILS[recording.id] ?? { name: recording.question, topic: "Science", difficulty: "Medium" as const }),
+  ...(DETAILS[recording.id] ?? { name: recording.question, topic: "Science", difficulty: "Medium" as const, subject: "physics" as const }),
   recording,
 }));
+
+/** The missions shown under one subject tab of the map ("all" shows every mission). */
+export const missionsIn = (subject: Subject | "all", missions: Mission[] = MISSIONS) =>
+  subject === "all" ? missions : missions.filter((mission) => mission.subject === subject);
 
 /** The first mission whose challenge is not solved yet: the one to suggest next. */
 export function nextMission(progress: Progress, after?: string): Mission | undefined {

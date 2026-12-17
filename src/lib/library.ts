@@ -5,6 +5,9 @@ import { labFunctions } from "../lab/functions";
 import { Meter } from "../lab/parts/instruments";
 import { Challenge, PredictionCard, Takeaway } from "../lab/parts/lesson";
 import { Curve, Graph, Readout } from "../lab/parts/plots";
+import { ReactionTest } from "../lab/parts/ReactionTest";
+import { Choice } from "../lab/parts/Choice";
+import { Place, Road, Spread } from "../lab/parts/Spread";
 import { thingParts } from "../lab/parts/things";
 import { World } from "../lab/parts/World";
 
@@ -15,7 +18,7 @@ import { World } from "../lab/parts/World";
 export const library = createLibrary({
   id: "simulation-lab",
   root: "Experiment",
-  components: [Experiment, World, ...thingParts, Slider, Toggle, Meter, Graph, Curve, Readout, PredictionCard, Challenge, Takeaway],
+  components: [Experiment, World, ...thingParts, Slider, Toggle, Meter, Graph, Curve, Readout, PredictionCard, Challenge, Takeaway, ReactionTest, Spread, Place, Road, Choice],
   functions: labFunctions,
   componentGroups: [
     { name: "Layout", components: ["Experiment"] },
@@ -32,9 +35,26 @@ export const library = createLibrary({
     {
       name: "Formula curves",
       components: ["Curve", "Readout"],
-      notes: ["For maths and money questions: no World, the Curve is the picture."],
+      notes: ["For maths, money and geography questions (prices and profit, saving, populations): no World, the Curve is the picture."],
     },
     { name: "Lesson", components: ["PredictionCard", "Challenge", "Takeaway"] },
+    {
+      name: "Mind experiments",
+      components: ["ReactionTest"],
+      notes: [
+        "Reflexes, reaction time, attention, distraction, multitasking, phones and driving: one ReactionTest instead of a World, with a Toggle for its distraction.",
+        "Its Meters use body = the ReactionTest's id and quantity reactionTime, averageReaction or reactionRounds.",
+      ],
+    },
+    {
+      name: "Spreading over a map",
+      components: ["Spread", "Place", "Road", "Choice"],
+      notes: [
+        "How news, rumours, inventions, songs or languages spread or travelled between places (history, geography): one Spread instead of a World, with Places and Roads, and a Choice (or Slider) for its speed.",
+        "Its Meters use body = the Spread's id and quantity reached, spreadTime, allReached or reachedByDeadline.",
+        "Keep it cheerful and fit for children: festivals, a new king or queen, inventions, songs, recipes. Never war, disease or death.",
+      ],
+    },
   ],
 });
 

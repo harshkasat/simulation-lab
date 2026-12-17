@@ -321,7 +321,7 @@ test("progress persists: a new game on the same storage carries on, and bad data
 });
 
 test("every recorded experiment is a named mission, and its prediction and challenge carry a hint", () => {
-  assert.equal(MISSIONS.length, 8);
+  assert.equal(MISSIONS.length, 12);
   for (const mission of MISSIONS) {
     assert.notEqual(mission.name, mission.recording.question, mission.id);
     assert.match(mission.recording.program, /PredictionCard\(.*\$guess, ".+"\)/, `${mission.id}: prediction hint`);

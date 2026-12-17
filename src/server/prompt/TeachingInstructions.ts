@@ -49,6 +49,32 @@ export class TeachingInstructions {
           "Meters: the satellite's altitude, speed and orbits; a Graph of its altitude. The challenge watches the orbits meter with target 1 and tolerance 0.05 (one full trip round without crashing or escaping). The takeaway explains that an orbit is falling while moving sideways so fast that the ground curves away beneath you.",
       );
     }
+    if ("ReactionTest" in spec.components) {
+      rules.push(
+        "A question about reflexes, reaction time, attention, distraction, multitasking or using a phone while driving is in scope and is a psychology experiment the student takes on themselves: build it with one `ReactionTest` (id \"me\", 5 rounds, waits of 1 to 3 s) and no World or Curve, plus a `Toggle` bound to the $variable passed as its `distraction`, starting off. " +
+          "Meters: the student's last reaction (quantity reactionTime), the average of their last full run (averageReaction) and the rounds done (reactionRounds), all with body = the ReactionTest's id. Never type a reaction time in as a number. " +
+          "The prediction asks how the distraction will change their time (slower is right). The challenge watches the average meter with target 250 and tolerance 150 (an average under 400 ms over a full run); it is reached by doing a run, not by a slider. " +
+          "The takeaway explains that the brain needs time to see, decide and move (about a quarter of a second for most people), and that splitting attention slows every step. Be encouraging: never call a time slow or bad.",
+      );
+    }
+    if ("Spread" in spec.components) {
+      rules.push(
+        "A history or geography question about how news, messages, rumours, inventions, songs, recipes or languages spread or travelled before phones (or how long it took to reach faraway places) is in scope: build it with one `Spread` and no World or Curve. " +
+          "Draw a map of 6 to 9 `Place`s spread over the default 400 by 260 km, joined by `Road`s (every place on at least one road, 10 to 12 roads, a few loops), starting at one place. Bind the Spread's speed to a $variable set by a `Choice` of named ways to travel with honest speeds in km per day (on foot 30, stagecoach 100, horse rider 160, carrier pigeon 600, telegraph 50000), defaulting to a slow one; a Slider for its messengers (1 to 3) is a good second control. " +
+          "Meters, with body = the Spread's id: places that have heard (reached), the time every place knew (allReached) and, for the challenge, places that heard by the Spread's deadline (reachedByDeadline). Never type a travel time in as a number. " +
+          "The challenge watches the reachedByDeadline meter with target = the number of places and tolerance 0.5, with a deadline that the default speed misses. " +
+          "The takeaway explains that before the telegraph news moved only as fast as a person, a horse or a bird could carry it, so faraway places heard days or weeks later, and that the telegraph made it almost instant. " +
+          "Keep the story cheerful and suitable for children (a festival, a new king or queen, a wedding, an invention, a song): never war, battles, disease or death.",
+      );
+    }
+    if ("Curve" in spec.components && "Readout" in spec.components) {
+      rules.push(
+        "Money and geography questions are in scope and are answered with a formula experiment, not a World: a `Curve` of the formula and `Readout`s of the numbers that matter, each with its unit ($, cups, rabbits, people, years). " +
+          "Money (prices, profit, saving, loans, pocket money): for example profit against price, where fewer people buy as the price rises and profit = money in minus costs, so the best price is in between. " +
+          "Geography (populations, animals, cities, food, water, resources): for example a population over the years that grows fast, then levels off at what the place can feed (its carrying capacity): limit / (1 + (limit / start - 1) / @Pow(1 + growth, t)). " +
+          "In these experiments the Readouts take the place of meters, and the Challenge watches a Readout.",
+      );
+    }
     if (turn.isFollowUp) rules.push(this.followUpRule(root));
     return rules;
   }

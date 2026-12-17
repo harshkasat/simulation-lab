@@ -1,4 +1,6 @@
-import type { LabEngine } from "../physics/LabEngine";
+import type { BodySample } from "../physics/things";
+import type { ReactionStats } from "./ReactionTimer";
+import type { SpreadSample } from "../spread/SpreadNetwork";
 import { QUANTITIES, type Quantity, type QuantityName, type Reading } from "./quantities";
 
 /** One instrument's view of one body: which quantity it measures and the latest value. */
@@ -20,6 +22,15 @@ export class Instrument {
   }
 }
 
+/** What a bench reads from: a World's physics engine, or a ReactionTest. */
+export interface BenchSource {
+  time: number;
+  currentGravity: number;
+  sample(id: string): BodySample | null;
+  reaction?(id: string): ReactionStats | null;
+  spread?(id: string): SpreadSample | null;
+}
+
 /** "sample": fresh values are ready. "restart": the experiment went back to its start state. */
 export type BenchEvent = "sample" | "restart";
 
@@ -28,7 +39,7 @@ export type BenchEvent = "sample" | "restart";
  * calls sample() every frame; meters, graphs and challenges add instruments and listen.
  */
 export class LabBench {
-  private engine: LabEngine | null = null;
+  private engine: BenchSource | null = null;
   private readonly instruments = new Set<Instrument>();
   private readonly listeners = new Set<(event: BenchEvent) => void>();
 
@@ -37,11 +48,11 @@ export class LabBench {
     return this.engine?.time ?? 0;
   }
 
-  connect(engine: LabEngine): void {
+  connect(engine: BenchSource): void {
     this.engine = engine;
   }
 
-  disconnect(engine: LabEngine): void {
+  disconnect(engine: BenchSource): void {
     if (this.engine === engine) this.engine = null;
   }
 
@@ -69,6 +80,8 @@ export class LabBench {
         time: engine.time,
         gravity: engine.currentGravity,
         body: engine.sample(instrument.body),
+        reaction: engine.reaction?.(instrument.body) ?? null,
+        spread: engine.spread?.(instrument.body) ?? null,
       });
     }
   }

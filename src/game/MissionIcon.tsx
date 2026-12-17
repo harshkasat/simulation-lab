@@ -63,6 +63,43 @@ const DRAWINGS: Record<string, ReactNode> = {
       <path d="M45 10l-3 3M55 22l3 3" stroke="#2d9cff" strokeWidth="4" strokeLinecap="round" />
     </>
   ),
+  lemonade: (
+    <>
+      <path d="M18 18h28l-4 38H22z" fill="#fff" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M20 30h24l-2.600 24H22.600z" fill="#ffc533" />
+      <path {...line} d="M38 18l6-12" />
+      <circle cx="46" cy="20" r="8" fill="#fff36b" stroke={INK} strokeWidth="3" />
+      <path {...line} strokeWidth="2" d="M46 14v12M40 20h12" />
+    </>
+  ),
+  rabbits: (
+    <>
+      <path d="M4 52c8-10 48-10 56 0z" fill="#22b573" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <ellipse cx="26" cy="16" rx="4" ry="11" fill="#fff" stroke={INK} strokeWidth="3" transform="rotate(-12 26 16)" />
+      <ellipse cx="36" cy="16" rx="4" ry="11" fill="#fff" stroke={INK} strokeWidth="3" transform="rotate(12 36 16)" />
+      <circle cx="31" cy="36" r="11" fill="#fff" stroke={INK} strokeWidth="3" />
+      <circle cx="27" cy="34" r="1.800" fill={INK} />
+      <circle cx="35" cy="34" r="1.800" fill={INK} />
+      <circle cx="31" cy="39" r="2" fill="#ff6b4a" />
+    </>
+  ),
+  reaction: (
+    <>
+      <path d="M14 30c0-12 9-20 19-20s18 7 18 17c0 6-3 10-7 13v12H26v-6h-6c-3 0-5-2-5-5v-5l-3-2z" fill="#ffd9ec" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path {...line} d="M30 20c3 0 5 2 5 5M38 30c0-3 3-5 6-4M26 34c2 2 5 2 7 0" />
+      <path d="M50 4l-8 13h6l-5 11 11-15h-6l4-9z" fill="#ffc533" stroke={INK} strokeWidth="2.500" strokeLinejoin="round" />
+    </>
+  ),
+  news: (
+    <>
+      <path {...line} stroke="#c9a96a" strokeWidth="5" d="M14 46L32 20L50 44" />
+      <circle cx="14" cy="46" r="7" fill="#ff6b4a" stroke={INK} strokeWidth="3" />
+      <circle cx="32" cy="20" r="7" fill="#ffc533" stroke={INK} strokeWidth="3" />
+      <circle cx="50" cy="44" r="7" fill="#fff" stroke={INK} strokeWidth="3" />
+      <circle cx="43" cy="34" r="5" fill="#2d9cff" stroke={INK} strokeWidth="2.500" />
+      <path {...line} strokeWidth="2.500" d="M24 9l3 4M32 6v5M40 9l-3 4" />
+    </>
+  ),
   flask: (
     <>
       <path d="M26 8h12M28 8v16L14 50a4 4 0 0 0 4 6h28a4 4 0 0 0 4-6L36 24V8" fill="#fff" stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />

@@ -2,8 +2,8 @@
   "root": "Experiment",
   "components": {
     "Experiment": {
-      "signature": "Experiment(title: string, sections: (World | Curve | Graph | Slider | Toggle | Meter | Readout | PredictionCard | Challenge | Takeaway)[], note?: string)",
-      "description": "The whole answer: a titled experiment the student can poke. sections, in order: one World (or, for a maths or money question, one Curve), an optional Graph, then the Sliders that change it, the Meters that measure it, a PredictionCard, a Challenge and a Takeaway. note: leave it out, except when the question cannot be simulated with these parts; then it is the one sentence that says so and says what this nearest experiment shows instead."
+      "signature": "Experiment(title: string, sections: (World | Curve | ReactionTest | Spread | Graph | Slider | Toggle | Choice | Meter | Readout | PredictionCard | Challenge | Takeaway)[], note?: string)",
+      "description": "The whole answer: a titled experiment the student can poke. sections, in order: one World (or, for a maths or money question, one Curve; for reflexes, reaction time or attention, one ReactionTest), an optional Graph, then the Sliders that change it, the Meters that measure it, a PredictionCard, a Challenge and a Takeaway. note: leave it out, except when the question cannot be simulated with these parts; then it is the one sentence that says so and says what this nearest experiment shows instead."
     },
     "World": {
       "signature": "World(things: (Ball | Block | Rocket | Planet | Satellite | Ground | Ramp | Wall | Rope | Spring)[], gravity?: number, width?: number, height?: number)",
@@ -58,16 +58,16 @@
       "description": "An on/off switch bound to a boolean $variable. Use the $variable in expressions, for example `$onMoon ? 1.62 : 9.8` as a World's gravity."
     },
     "Meter": {
-      "signature": "Meter(label: string, body: string, quantity: \"time\" | \"speed\" | \"height\" | \"distance\" | \"kineticEnergy\" | \"potentialEnergy\" | \"period\" | \"maxHeight\" | \"fuel\" | \"altitude\" | \"orbits\", unit?: string)",
-      "description": "An instrument that measures the running simulation (not a formula). body: id of the Ball, Block, Rocket or Satellite to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), potentialEnergy (J, relative to y = 0), period (s for one full back-and-forth, detected from the motion), maxHeight (m, the highest point reached since the start), fuel (kg of fuel left in a Rocket), altitude (m above a Planet's surface; height means the same in a planet World) or orbits (trips round the Planet since the launch, e.g. 1.00 after one full orbit). unit is only needed to override the default."
+      "signature": "Meter(label: string, body: string, quantity: \"time\" | \"speed\" | \"height\" | \"distance\" | \"kineticEnergy\" | \"potentialEnergy\" | \"period\" | \"maxHeight\" | \"fuel\" | \"altitude\" | \"orbits\" | \"reactionTime\" | \"averageReaction\" | \"reactionRounds\" | \"reached\" | \"spreadTime\" | \"allReached\" | \"reachedByDeadline\", unit?: string)",
+      "description": "An instrument that measures the running simulation (not a formula). body: id of the Ball, Block, Rocket or Satellite to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), potentialEnergy (J, relative to y = 0), period (s for one full back-and-forth, detected from the motion), maxHeight (m, the highest point reached since the start), fuel (kg of fuel left in a Rocket), altitude (m above a Planet's surface; height means the same in a planet World) or orbits (trips round the Planet since the launch, e.g. 1.00 after one full orbit); for a ReactionTest, body is its id and quantity is reactionTime (ms, the latest tap), averageReaction (ms, average of the latest full run) or reactionRounds (rounds done). unit is only needed to override the default."
     },
     "Graph": {
-      "signature": "Graph(label: string, body: string, quantity: \"time\" | \"speed\" | \"height\" | \"distance\" | \"kineticEnergy\" | \"potentialEnergy\" | \"period\" | \"maxHeight\" | \"fuel\" | \"altitude\" | \"orbits\", seconds?: number)",
+      "signature": "Graph(label: string, body: string, quantity: \"time\" | \"speed\" | \"height\" | \"distance\" | \"kineticEnergy\" | \"potentialEnergy\" | \"period\" | \"maxHeight\" | \"fuel\" | \"altitude\" | \"orbits\" | \"reactionTime\" | \"averageReaction\" | \"reactionRounds\" | \"reached\" | \"spreadTime\" | \"allReached\" | \"reachedByDeadline\", seconds?: number)",
       "description": "A live graph of one measured quantity of one body against time, drawn from the running simulation. body and quantity as for Meter. seconds: how much history to show (default 8)."
     },
     "Curve": {
       "signature": "Curve(label: string, x: number[], y: number[], xLabel?: string, yLabel?: string)",
-      "description": "A curve drawn from a formula, for maths and money questions that need no physics World (growth, interest, any y = f(x)). x and y are lists of numbers of the same length: make x with @Range(from, to, count) and y with @Each(xs, \"t\", <formula using t and $variables>), so the curve redraws when a Slider moves. Use it instead of a World, never together with one."
+      "description": "A curve drawn from a formula, for maths and money questions that need no physics World (growth, interest, profit against price, a population over the years, any y = f(x)). x and y are lists of numbers of the same length: make x with @Range(from, to, count) and y with @Each(xs, \"t\", <formula using t and $variables>), so the curve redraws when a Slider moves. Use it instead of a World, never together with one."
     },
     "Readout": {
       "signature": "Readout(label: string, value: number, unit?: string)",
@@ -84,6 +84,26 @@
     "Takeaway": {
       "signature": "Takeaway(text: string, show?: boolean)",
       "description": "The short answer to the student's question, in one to three sentences. Keep it hidden until the student has predicted by passing `$guess != null` as `show`."
+    },
+    "ReactionTest": {
+      "signature": "ReactionTest(id: string, rounds?: number, minWait?: number, maxWait?: number, distraction?: boolean, target?: string)",
+      "description": "A reaction-time test the student takes on themselves, used instead of a World for questions about reflexes, reaction time, attention and distraction. A target appears after a random wait (minWait to maxWait seconds) and the student taps it, clicks it or presses Space, for `rounds` rounds; a tap before the target is a retry, not a score. distraction: bind to a boolean $variable switched by a Toggle; when true, moving shapes (or, with reduced motion, a number to keep count of) split the student's attention. target: optional word shown on the target. Meters and Graphs read it with body = its id and quantity reactionTime (ms, the latest tap), averageReaction (ms, the average of the latest full run) or reactionRounds (rounds done in this run)."
+    },
+    "Spread": {
+      "signature": "Spread(id: string, places: Place[], roads: Road[], start: string, speed: number, messengers?: number, deadline?: number, news?: string, timeUnit?: \"days\" | \"hours\" | \"minutes\", distanceUnit?: string, width?: number, height?: number)",
+      "description": "A map where news (or a rumour, an invention, a song, a language) spreads from place to place along roads, used instead of a World for history and geography questions about how things spread or travelled. A big clock shows the time passing, and messengers travel each road at `speed` (distance unit per time unit; km per day by default: on foot about 30, stagecoach about 100, horse rider relay about 160, carrier pigeon about 600, telegraph about 50000). Every place that hears passes it on down its roads (only its `messengers` nearest roads, if set, never back to whoever told it), so a place hears after its shortest road distance divided by the speed. places: 5 to 10 Place statements spread over the map; roads: Road statements joining them, each place on at least one. start: id of the place that hears first. deadline: optional time limit shown on the clock, for a challenge. news: one cheerful line of what is spreading. width and height: the map's size in the distance unit (default 400 by 260). Meters on a Spread use its id as body and quantity reached (places that have heard), spreadTime (time since it began), allReached (time when the last place heard; empty until then) or reachedByDeadline (places that heard by the deadline); pass the Spread's timeUnit as the Meter's unit when it is not days."
+    },
+    "Place": {
+      "signature": "Place(id: string, name: string, x: number, y: number)",
+      "description": "A village, town or other place on a Spread's map. x, y: its position in the map's distance unit (km by default) from the bottom-left corner. Only works inside a Spread's `places`."
+    },
+    "Road": {
+      "signature": "Road(from: string, to: string)",
+      "description": "A two-way road between two Places (by id). Its length is the straight distance between them. Only works inside a Spread's `roads`."
+    },
+    "Choice": {
+      "signature": "Choice(label: string, value: $binding<number>, options: string[], values: number[])",
+      "description": "Buttons for picking one of a few named options (2 to 5), for example how news travels. Bind `value` to a $variable; `values` are the numbers the $variable takes for each option, in the same order as `options` (for example the speed of each way to travel). Use it like a Slider when the choices have names."
     }
   },
   "componentGroups": [
@@ -134,7 +154,7 @@
         "Readout"
       ],
       "notes": [
-        "For maths and money questions: no World, the Curve is the picture."
+        "For maths, money and geography questions (prices and profit, saving, populations): no World, the Curve is the picture."
       ]
     },
     {
@@ -143,6 +163,30 @@
         "PredictionCard",
         "Challenge",
         "Takeaway"
+      ]
+    },
+    {
+      "name": "Mind experiments",
+      "components": [
+        "ReactionTest"
+      ],
+      "notes": [
+        "Reflexes, reaction time, attention, distraction, multitasking, phones and driving: one ReactionTest instead of a World, with a Toggle for its distraction.",
+        "Its Meters use body = the ReactionTest's id and quantity reactionTime, averageReaction or reactionRounds."
+      ]
+    },
+    {
+      "name": "Spreading over a map",
+      "components": [
+        "Spread",
+        "Place",
+        "Road",
+        "Choice"
+      ],
+      "notes": [
+        "How news, rumours, inventions, songs or languages spread or travelled between places (history, geography): one Spread instead of a World, with Places and Roads, and a Choice (or Slider) for its speed.",
+        "Its Meters use body = the Spread's id and quantity reached, spreadTime, allReached or reachedByDeadline.",
+        "Keep it cheerful and fit for children: festivals, a new king or queen, inventions, songs, recipes. Never war, disease or death."
       ]
     }
   ],
@@ -234,6 +278,21 @@
       },
       "Takeaway": {
         "$ref": "#/$defs/Takeaway"
+      },
+      "ReactionTest": {
+        "$ref": "#/$defs/ReactionTest"
+      },
+      "Spread": {
+        "$ref": "#/$defs/Spread"
+      },
+      "Place": {
+        "$ref": "#/$defs/Place"
+      },
+      "Road": {
+        "$ref": "#/$defs/Road"
+      },
+      "Choice": {
+        "$ref": "#/$defs/Choice"
       }
     },
     "required": [
@@ -257,7 +316,12 @@
       "Readout",
       "PredictionCard",
       "Challenge",
-      "Takeaway"
+      "Takeaway",
+      "ReactionTest",
+      "Spread",
+      "Place",
+      "Road",
+      "Choice"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -278,6 +342,12 @@
                   "$ref": "#/$defs/Curve"
                 },
                 {
+                  "$ref": "#/$defs/ReactionTest"
+                },
+                {
+                  "$ref": "#/$defs/Spread"
+                },
+                {
                   "$ref": "#/$defs/Graph"
                 },
                 {
@@ -285,6 +355,9 @@
                 },
                 {
                   "$ref": "#/$defs/Toggle"
+                },
+                {
+                  "$ref": "#/$defs/Choice"
                 },
                 {
                   "$ref": "#/$defs/Meter"
@@ -313,7 +386,7 @@
           "sections"
         ],
         "additionalProperties": false,
-        "description": "The whole answer: a titled experiment the student can poke. sections, in order: one World (or, for a maths or money question, one Curve), an optional Graph, then the Sliders that change it, the Meters that measure it, a PredictionCard, a Challenge and a Takeaway. note: leave it out, except when the question cannot be simulated with these parts; then it is the one sentence that says so and says what this nearest experiment shows instead."
+        "description": "The whole answer: a titled experiment the student can poke. sections, in order: one World (or, for a maths or money question, one Curve; for reflexes, reaction time or attention, one ReactionTest), an optional Graph, then the Sliders that change it, the Meters that measure it, a PredictionCard, a Challenge and a Takeaway. note: leave it out, except when the question cannot be simulated with these parts; then it is the one sentence that says so and says what this nearest experiment shows instead."
       },
       "World": {
         "type": "object",
@@ -845,7 +918,174 @@
           "yLabel"
         ],
         "additionalProperties": false,
-        "description": "A curve drawn from a formula, for maths and money questions that need no physics World (growth, interest, any y = f(x)). x and y are lists of numbers of the same length: make x with @Range(from, to, count) and y with @Each(xs, \"t\", <formula using t and $variables>), so the curve redraws when a Slider moves. Use it instead of a World, never together with one."
+        "description": "A curve drawn from a formula, for maths and money questions that need no physics World (growth, interest, profit against price, a population over the years, any y = f(x)). x and y are lists of numbers of the same length: make x with @Range(from, to, count) and y with @Each(xs, \"t\", <formula using t and $variables>), so the curve redraws when a Slider moves. Use it instead of a World, never together with one."
+      },
+      "ReactionTest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rounds": {
+            "default": 5,
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 10
+          },
+          "minWait": {
+            "default": 1,
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 5
+          },
+          "maxWait": {
+            "default": 3,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "distraction": {
+            "default": false,
+            "type": "boolean"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rounds",
+          "minWait",
+          "maxWait",
+          "distraction"
+        ],
+        "additionalProperties": false,
+        "description": "A reaction-time test the student takes on themselves, used instead of a World for questions about reflexes, reaction time, attention and distraction. A target appears after a random wait (minWait to maxWait seconds) and the student taps it, clicks it or presses Space, for `rounds` rounds; a tap before the target is a retry, not a score. distraction: bind to a boolean $variable switched by a Toggle; when true, moving shapes (or, with reduced motion, a number to keep count of) split the student's attention. target: optional word shown on the target. Meters and Graphs read it with body = its id and quantity reactionTime (ms, the latest tap), averageReaction (ms, the average of the latest full run) or reactionRounds (rounds done in this run)."
+      },
+      "Spread": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Place"
+            }
+          },
+          "roads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Road"
+            }
+          },
+          "start": {
+            "type": "string"
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1000000
+          },
+          "messengers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "deadline": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1000
+          },
+          "news": {
+            "type": "string"
+          },
+          "timeUnit": {
+            "default": "days",
+            "type": "string",
+            "enum": [
+              "days",
+              "hours",
+              "minutes"
+            ]
+          },
+          "distanceUnit": {
+            "default": "km",
+            "type": "string"
+          },
+          "width": {
+            "default": 400,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "height": {
+            "default": 260,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "id",
+          "places",
+          "roads",
+          "start",
+          "speed",
+          "timeUnit",
+          "distanceUnit",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false,
+        "description": "A map where news (or a rumour, an invention, a song, a language) spreads from place to place along roads, used instead of a World for history and geography questions about how things spread or travelled. A big clock shows the time passing, and messengers travel each road at `speed` (distance unit per time unit; km per day by default: on foot about 30, stagecoach about 100, horse rider relay about 160, carrier pigeon about 600, telegraph about 50000). Every place that hears passes it on down its roads (only its `messengers` nearest roads, if set, never back to whoever told it), so a place hears after its shortest road distance divided by the speed. places: 5 to 10 Place statements spread over the map; roads: Road statements joining them, each place on at least one. start: id of the place that hears first. deadline: optional time limit shown on the clock, for a challenge. news: one cheerful line of what is spreading. width and height: the map's size in the distance unit (default 400 by 260). Meters on a Spread use its id as body and quantity reached (places that have heard), spreadTime (time since it began), allReached (time when the last place heard; empty until then) or reachedByDeadline (places that heard by the deadline); pass the Spread's timeUnit as the Meter's unit when it is not days."
+      },
+      "Place": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "x",
+          "y"
+        ],
+        "additionalProperties": false,
+        "description": "A village, town or other place on a Spread's map. x, y: its position in the map's distance unit (km by default) from the bottom-left corner. Only works inside a Spread's `places`."
+      },
+      "Road": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false,
+        "description": "A two-way road between two Places (by id). Its length is the straight distance between them. Only works inside a Spread's `roads`."
       },
       "Graph": {
         "type": "object",
@@ -869,7 +1109,14 @@
               "maxHeight",
               "fuel",
               "altitude",
-              "orbits"
+              "orbits",
+              "reactionTime",
+              "averageReaction",
+              "reactionRounds",
+              "reached",
+              "spreadTime",
+              "allReached",
+              "reachedByDeadline"
             ]
           },
           "seconds": {
@@ -936,6 +1183,37 @@
         "additionalProperties": false,
         "description": "An on/off switch bound to a boolean $variable. Use the $variable in expressions, for example `$onMoon ? 1.62 : 9.8` as a World's gravity."
       },
+      "Choice": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "options",
+          "values"
+        ],
+        "additionalProperties": false,
+        "description": "Buttons for picking one of a few named options (2 to 5), for example how news travels. Bind `value` to a $variable; `values` are the numbers the $variable takes for each option, in the same order as `options` (for example the speed of each way to travel). Use it like a Slider when the choices have names."
+      },
       "Meter": {
         "type": "object",
         "properties": {
@@ -958,7 +1236,14 @@
               "maxHeight",
               "fuel",
               "altitude",
-              "orbits"
+              "orbits",
+              "reactionTime",
+              "averageReaction",
+              "reactionRounds",
+              "reached",
+              "spreadTime",
+              "allReached",
+              "reachedByDeadline"
             ]
           },
           "unit": {
@@ -971,7 +1256,7 @@
           "quantity"
         ],
         "additionalProperties": false,
-        "description": "An instrument that measures the running simulation (not a formula). body: id of the Ball, Block, Rocket or Satellite to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), potentialEnergy (J, relative to y = 0), period (s for one full back-and-forth, detected from the motion), maxHeight (m, the highest point reached since the start), fuel (kg of fuel left in a Rocket), altitude (m above a Planet's surface; height means the same in a planet World) or orbits (trips round the Planet since the launch, e.g. 1.00 after one full orbit). unit is only needed to override the default."
+        "description": "An instrument that measures the running simulation (not a formula). body: id of the Ball, Block, Rocket or Satellite to watch. quantity: time (s since start), speed (m/s), height (m above y = 0), distance (m travelled sideways from its start), kineticEnergy (J), potentialEnergy (J, relative to y = 0), period (s for one full back-and-forth, detected from the motion), maxHeight (m, the highest point reached since the start), fuel (kg of fuel left in a Rocket), altitude (m above a Planet's surface; height means the same in a planet World) or orbits (trips round the Planet since the launch, e.g. 1.00 after one full orbit); for a ReactionTest, body is its id and quantity is reactionTime (ms, the latest tap), averageReaction (ms, average of the latest full run) or reactionRounds (rounds done). unit is only needed to override the default."
       },
       "Readout": {
         "type": "object",
@@ -1215,6 +1500,8 @@
       "Steps unlock one at a time: the sliders are locked until the student has predicted, the Challenge until they have tried a control, and the Takeaway until the Challenge is solved. So the prediction must be answerable by watching the experiment at its starting settings, without touching anything.",
       "Give the PredictionCard a `hint` and the Challenge a `hint`: one short sentence each that names which control to try and what to watch. A hint is a nudge, never the answer (write 'Raise the friction and watch what the crate does', not 'The crate stops').",
       "Write for a student: short sentences, no jargon that the experiment does not show.",
+      "For reflexes, reaction time, attention or distraction, the Experiment contains exactly one ReactionTest instead of a World or Curve: the student measures themselves. Bind its distraction to a boolean $variable switched by a Toggle, and measure it with Meters whose body is the ReactionTest's id.",
+      "For history or geography questions about how news, messages, rumours, inventions, songs or languages spread or travelled between places, the Experiment contains exactly one Spread instead of a World or Curve: a map of 5 to 10 Places joined by Roads. Bind its speed to a $variable set by a Choice of named ways to travel (or a Slider), and measure it with Meters whose body is the Spread's id. Keep it cheerful: festivals, crowns, inventions, songs; never war, disease or death.",
       "On a follow-up question, change the existing experiment: write only the statements that change. Apply the change, do not just offer it: 'what about on the Moon?' means gravity is 1.62 now. A new Toggle or Slider added for it must start in the asked-for state (`$onMoon = true`)."
     ],
     "examples": [
@@ -1225,7 +1512,11 @@
       "root = Experiment(\"Does a heavier weight bounce slower on a spring?\", [world, heightGraph, massSlider, stiffnessSlider, periodMeter, speedMeter, prediction, challenge, takeaway])\n$mass = 1\n$stiffness = 20\n$guess = null\nworld = World([weight, spring], 9.8, 6, 4.5)\nweight = Ball(\"weight\", $mass, null, 3, 2.6)\nspring = Spring(\"spring\", \"weight\", 3, 4.3, 1, $stiffness)\nheightGraph = Graph(\"Height of the weight\", \"weight\", \"height\", 8)\nmassSlider = Slider(\"Mass of the weight\", $mass, 0.5, 2, 0.1, \"kg\")\nstiffnessSlider = Slider(\"Stiffness of the spring\", $stiffness, 15, 60, 5, \"N/m\")\nperiodMeter = Meter(\"Time for one bounce\", \"weight\", \"period\")\nspeedMeter = Meter(\"Speed of the weight\", \"weight\", \"speed\")\nprediction = PredictionCard(\"If you hang a heavier weight on the spring, what happens to the time for one bounce?\", [\"It takes longer\", \"It stays the same\", \"It gets quicker\"], 0, $guess, \"Make the weight heavier and watch the time for one bounce.\")\nchallenge = Challenge(\"Make the weight bounce exactly once every second.\", periodMeter, 1, 0.03, \"A stiffer spring bounces quicker. Try the stiffness of the spring.\")\ntakeaway = Takeaway(\"Yes: a heavier weight bounces slower, because the same spring has more to move. A stiffer spring pulls harder and makes it bounce quicker. Unlike a pendulum, gravity does not change the timing at all.\", $guess != null)",
       "root = Experiment(\"How fast does money grow with compound interest?\", [curve, principalSlider, rateSlider, yearsSlider, finalAmount, prediction, challenge, takeaway])\n$principal = 1000\n$rate = 5\n$years = 20\n$guess = null\ntimes = @Range(0, $years, 60)\namounts = @Each(times, \"t\", $principal * @Pow(1 + $rate / 100, t))\ncurve = Curve(\"Your money over time\", times, amounts, \"years\", \"amount ($)\")\nprincipalSlider = Slider(\"Money you start with\", $principal, 100, 5000, 100, \"$\")\nrateSlider = Slider(\"Interest rate per year\", $rate, 0, 15, 0.5, \"%\")\nyearsSlider = Slider(\"Years you wait\", $years, 1, 50, 1, \"years\")\nfinalAmount = Readout(\"Amount at the end\", $principal * @Pow(1 + $rate / 100, $years), \"$\")\nprediction = PredictionCard(\"Suppose money grows at 5% a year. Roughly how long until it has doubled?\", [\"About 7 years\", \"About 14 years\", \"About 20 years\"], 1, $guess, \"Keep the rate at 5% and move the years slider until the amount at the end is twice what you started with.\")\nchallenge = Challenge(\"Start with $1,000 and turn it into $10,000.\", finalAmount, 10000, 300, \"Waiting longer helps, and so does a higher rate. Try the years slider first.\")\ntakeaway = Takeaway(\"About 14 years. Each year you earn interest on last year's interest too, so the curve bends upwards instead of rising in a straight line. A handy rule: money doubles in about 72 divided by the interest rate years.\", $guess != null)",
       "root = Experiment(\"How does a rocket get to space?\", [world, heightGraph, thrustSlider, fuelSlider, heightMeter, peakMeter, fuelMeter, prediction, challenge, takeaway])\n$thrust = 150\n$fuel = 4\n$guess = null\nworld = World([pad, rocket], 9.8, 12, 8)\npad = Ground(\"pad\")\nrocket = Rocket(\"rocket\", 10, $fuel, $thrust, 1, \"pad\", 6)\nheightGraph = Graph(\"Height of the rocket\", \"rocket\", \"height\", 14)\nthrustSlider = Slider(\"Engine thrust (push)\", $thrust, 50, 400, 10, \"N\")\nfuelSlider = Slider(\"Fuel on board\", $fuel, 1, 12, 0.5, \"kg\")\nheightMeter = Meter(\"Height now\", \"rocket\", \"height\")\npeakMeter = Meter(\"Highest point so far\", \"rocket\", \"maxHeight\")\nfuelMeter = Meter(\"Fuel left\", \"rocket\", \"fuel\")\nprediction = PredictionCard(\"The engine pushes up with a fixed force. Suppose you load so much fuel that the rocket weighs more than the engine can push. What happens at launch?\", [\"It lifts off, just more slowly\", \"It sits on the pad burning fuel until it is light enough\", \"It never moves at all\"], 1, $guess, \"Slide the fuel on board all the way up, then watch the height and the fuel left from the moment of launch.\")\nchallenge = Challenge(\"Fly the rocket to a highest point of 60 m.\", peakMeter, 60, 3, \"A stronger engine does it. Raise the thrust a step at a time and watch the highest point.\")\ntakeaway = Takeaway(\"A rocket only leaves the ground when its engine pushes up harder than gravity pulls it down. As the fuel burns the rocket gets lighter, so the same push speeds it up more and more. More fuel gives a longer burn, but fuel is heavy: the engine must first lift all the fuel it has not burnt yet. That is why a real space rocket is about nine tenths fuel when it leaves the pad. Getting up is only half the job: next mission, Into Orbit, shows how you stay up there.\", $guess != null)",
-      "root = Experiment(\"How do you get into orbit and stay there?\", [world, altitudeGraph, speedSlider, heightSlider, altitudeMeter, speedMeter, orbitsMeter, prediction, challenge, takeaway])\n$speed = 4\n$height = 1.5\n$guess = null\nworld = World([planet, satellite], 9.8, 12, 9)\nplanet = Planet(\"planet\", 245, 5)\nsatellite = Satellite(\"satellite\", $height, $speed, 0)\naltitudeGraph = Graph(\"Height above the planet\", \"satellite\", \"altitude\", 20)\nspeedSlider = Slider(\"Sideways launch speed\", $speed, 2, 12, 0.5, \"m/s\")\nheightSlider = Slider(\"Launch height above the ground\", $height, 0.5, 4, 0.5, \"m\")\naltitudeMeter = Meter(\"Height above the ground\", \"satellite\", \"altitude\")\nspeedMeter = Meter(\"Speed of the satellite\", \"satellite\", \"speed\")\norbitsMeter = Meter(\"Trips round the planet\", \"satellite\", \"orbits\")\nprediction = PredictionCard(\"Orbit speed is the sideways speed that keeps the satellite going round in a circle. Launch it twice as fast as that. What happens?\", [\"It goes round in the same circle, twice as fast\", \"It swings out in a long oval and comes back\", \"It flies away and never comes back\"], 2, $guess, \"Push the launch speed right to the top of the slider and watch where the satellite goes.\")\nchallenge = Challenge(\"Send the satellite once all the way round the planet, without crashing or flying away.\", orbitsMeter, 1, 0.05, \"Try the launch speed: too slow and it falls back down, too fast and it escapes. Look for the speed in between.\")\ntakeaway = Takeaway(\"An orbit is falling without ever hitting the ground. Gravity pulls the satellite down the whole time, but it moves sideways so fast that the ground curves away beneath it as quickly as it falls. Too slow and it lands; at orbit speed it circles; faster gives an oval; and at about 1.4 times orbit speed (escape speed) it never comes back. The Moon falls round the Earth the same way.\", $guess != null)"
+      "root = Experiment(\"How do you get into orbit and stay there?\", [world, altitudeGraph, speedSlider, heightSlider, altitudeMeter, speedMeter, orbitsMeter, prediction, challenge, takeaway])\n$speed = 4\n$height = 1.5\n$guess = null\nworld = World([planet, satellite], 9.8, 12, 9)\nplanet = Planet(\"planet\", 245, 5)\nsatellite = Satellite(\"satellite\", $height, $speed, 0)\naltitudeGraph = Graph(\"Height above the planet\", \"satellite\", \"altitude\", 20)\nspeedSlider = Slider(\"Sideways launch speed\", $speed, 2, 12, 0.5, \"m/s\")\nheightSlider = Slider(\"Launch height above the ground\", $height, 0.5, 4, 0.5, \"m\")\naltitudeMeter = Meter(\"Height above the ground\", \"satellite\", \"altitude\")\nspeedMeter = Meter(\"Speed of the satellite\", \"satellite\", \"speed\")\norbitsMeter = Meter(\"Trips round the planet\", \"satellite\", \"orbits\")\nprediction = PredictionCard(\"Orbit speed is the sideways speed that keeps the satellite going round in a circle. Launch it twice as fast as that. What happens?\", [\"It goes round in the same circle, twice as fast\", \"It swings out in a long oval and comes back\", \"It flies away and never comes back\"], 2, $guess, \"Push the launch speed right to the top of the slider and watch where the satellite goes.\")\nchallenge = Challenge(\"Send the satellite once all the way round the planet, without crashing or flying away.\", orbitsMeter, 1, 0.05, \"Try the launch speed: too slow and it falls back down, too fast and it escapes. Look for the speed in between.\")\ntakeaway = Takeaway(\"An orbit is falling without ever hitting the ground. Gravity pulls the satellite down the whole time, but it moves sideways so fast that the ground curves away beneath it as quickly as it falls. Too slow and it lands; at orbit speed it circles; faster gives an oval; and at about 1.4 times orbit speed (escape speed) it never comes back. The Moon falls round the Earth the same way.\", $guess != null)",
+      "root = Experiment(\"What price makes a lemonade stand the most money?\", [curve, priceSlider, cupsSold, takings, costs, profit, prediction, challenge, takeaway])\n$price = 0.75\n$thirsty = 60\n$guess = null\nprices = @Range(0.25, 4, 60)\nprofits = @Each(prices, \"p\", @Floor($thirsty * (1 - p / 4)) * (p - 0.5))\ncurve = Curve(\"Profit at each price\", prices, profits, \"price per cup ($)\", \"profit ($)\")\npriceSlider = Slider(\"Price per cup\", $price, 0.25, 4, 0.25, \"$\")\ncupsSold = Readout(\"Cups sold\", @Floor($thirsty * (1 - $price / 4)), \"cups\")\ntakings = Readout(\"Money in from sales\", @Floor($thirsty * (1 - $price / 4)) * $price, \"$\")\ncosts = Readout(\"Cost of lemons and sugar ($0.50 a cup)\", @Floor($thirsty * (1 - $price / 4)) * 0.5, \"$\")\nprofit = Readout(\"Profit (money in minus costs)\", @Floor($thirsty * (1 - $price / 4)) * ($price - 0.5), \"$\")\nprediction = PredictionCard(\"Each cup costs 50 cents to make, and fewer people buy when the price goes up. Will the highest price earn the most money?\", [\"Yes, the highest price earns the most\", \"No, the best price is somewhere in the middle\", \"No, the cheapest price earns the most\"], 1, $guess, \"Drag the price per cup from cheap to expensive and watch the cups sold and the profit curve.\")\nchallenge = Challenge(\"Make at least $40 profit: aim for about $43.\", profit, 43, 3, \"Try the price slider, and look for the top of the profit curve.\")\ntakeaway = Takeaway(\"No! Too cheap and lots of people buy, but each cup earns almost nothing. Too pricey and hardly anyone buys at all. The most money is at a price in between, at the top of the profit curve. Real shops hunt for that sweet spot too.\", $guess != null)",
+      "root = Experiment(\"Will the rabbits on an island keep multiplying forever?\", [curve, birthSlider, yearsSlider, foodToggle, rabbitsNow, islandLimit, prediction, challenge, takeaway])\n$births = 0.6\n$years = 10\n$moreFood = false\n$foxes = 0\n$guess = null\ntimes = @Range(0, $years, 60)\ncounts = @Each(times, \"t\", ($moreFood ? 1000 : 600) / (1 + (($moreFood ? 1000 : 600) / 10 - 1) / @Pow(1 + $births - $foxes, t)))\ncurve = Curve(\"Rabbits on the island\", times, counts, \"years\", \"rabbits\")\nbirthSlider = Slider(\"New baby rabbits each year, for every rabbit\", $births, 0.4, 2, 0.1)\nyearsSlider = Slider(\"Years you watch\", $years, 1, 30, 1, \"years\")\nfoodToggle = Toggle(\"Plant more grass (more food)\", $moreFood)\nrabbitsNow = Readout(\"Rabbits at the end\", @Floor(($moreFood ? 1000 : 600) / (1 + (($moreFood ? 1000 : 600) / 10 - 1) / @Pow(1 + $births - $foxes, $years))), \"rabbits\")\nislandLimit = Readout(\"Most rabbits the island can feed\", $moreFood ? 1000 : 600, \"rabbits\")\nprediction = PredictionCard(\"Ten rabbits hop onto an island full of grass. Will they keep multiplying forever?\", [\"Yes, more and more forever\", \"They grow fast, then level off\", \"They grow slowly the whole time\"], 1, $guess, \"Slide the years you watch all the way up and look at the shape of the curve.\")\nchallenge = Challenge(\"Get 900 rabbits living on the island.\", rabbitsNow, 950, 50, \"The rabbits can never pass the island's limit. Try planting more grass, then watch for longer.\")\ntakeaway = Takeaway(\"No. At first there is grass for everyone, so the rabbits multiply fast. But the island only has so much food and space (its carrying capacity), so the curve levels off at the limit. Plant more grass and the limit rises. Every place works like this: deer in a forest, fish in a lake, even people in a town stop growing when food, water or space runs out.\", $guess != null)",
+      "root = Experiment(\"How fast is your brain?\", [test, distractionToggle, lastMeter, averageMeter, roundsMeter, prediction, challenge, takeaway])\n$distracted = false\n$guess = null\ntest = ReactionTest(\"me\", 5, 1, 3, $distracted, \"TAP!\")\ndistractionToggle = Toggle(\"Switch on the distraction (moving shapes)\", $distracted)\nlastMeter = Meter(\"Your last reaction\", \"me\", \"reactionTime\")\naverageMeter = Meter(\"Average of your last full run\", \"me\", \"averageReaction\")\nroundsMeter = Meter(\"Rounds done this run\", \"me\", \"reactionRounds\")\nprediction = PredictionCard(\"You will take the test calm, then again with shapes zooming around the screen. With the distraction on, will you be faster, slower or the same?\", [\"Faster\", \"Slower\", \"About the same\"], 1, $guess, \"Do one calm run, then switch on the distraction and do another. Compare the two averages.\")\nchallenge = Challenge(\"Finish a full run of 5 taps with an average under 400 ms.\", averageMeter, 250, 150, \"Keep your eyes on the centre and use your strongest hand. Try a calm run with the distraction off.\")\ntakeaway = Takeaway(\"Your brain needs time to see the target, decide it is time to tap, and send the message to your finger: about a quarter of a second for most people. A distraction splits your attention, and that slows every one of those steps. That is why phones and driving don't mix: a car keeps moving for several extra metres while a distracted brain catches up.\", $guess != null)",
+      "root = Experiment(\"How did news travel before phones?\", [map, method, messengersSlider, heardMeter, allMeter, onTimeMeter, prediction, challenge, takeaway])\n$speed = 160\n$messengers = 3\n$guess = null\nmap = Spread(\"kingdom\", [kingsford, millbrook, oakvale, fernhill, stonebridge, applecross, willowmere, lakeside], [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11], \"kingsford\", $speed, $messengers, 1, \"Hear ye! A new queen is crowned in Kingsford. Pass it on!\")\nkingsford = Place(\"kingsford\", \"Kingsford\", 40, 140)\nmillbrook = Place(\"millbrook\", \"Millbrook\", 118, 212)\noakvale = Place(\"oakvale\", \"Oakvale\", 132, 66)\nfernhill = Place(\"fernhill\", \"Fernhill\", 212, 150)\nstonebridge = Place(\"stonebridge\", \"Stonebridge\", 244, 38)\napplecross = Place(\"applecross\", \"Applecross\", 298, 222)\nwillowmere = Place(\"willowmere\", \"Willowmere\", 326, 118)\nlakeside = Place(\"lakeside\", \"Lakeside\", 368, 30)\nr1 = Road(\"kingsford\", \"millbrook\")\nr2 = Road(\"kingsford\", \"oakvale\")\nr3 = Road(\"millbrook\", \"fernhill\")\nr4 = Road(\"oakvale\", \"fernhill\")\nr5 = Road(\"oakvale\", \"stonebridge\")\nr6 = Road(\"fernhill\", \"applecross\")\nr7 = Road(\"fernhill\", \"willowmere\")\nr8 = Road(\"stonebridge\", \"willowmere\")\nr9 = Road(\"applecross\", \"willowmere\")\nr10 = Road(\"willowmere\", \"lakeside\")\nr11 = Road(\"stonebridge\", \"lakeside\")\nmethod = Choice(\"How the news travels\", $speed, [\"On foot\", \"Stagecoach\", \"Horse rider\", \"Telegraph\"], [30, 100, 160, 50000])\nmessengersSlider = Slider(\"Roads each village sends a messenger down\", $messengers, 1, 3, 1)\nheardMeter = Meter(\"Villages that have heard\", \"kingdom\", \"reached\", \"villages\")\nallMeter = Meter(\"Every village knew after\", \"kingdom\", \"allReached\", \"days\")\nonTimeMeter = Meter(\"Villages that heard within 1 day\", \"kingdom\", \"reachedByDeadline\", \"villages\")\nprediction = PredictionCard(\"A rider gallops off from Kingsford with the news, and every village that hears sends riders on. How long until every village knows?\", [\"About 2 hours\", \"About 2 days\", \"About 2 weeks\"], 1, $guess, \"Watch the big clock, and wait for the last village to turn yellow.\")\nchallenge = Challenge(\"Get the news to all 8 villages within 1 day.\", onTimeMeter, 8, 0.5, \"Horses get tired and the roads are long. Try the other ways the news can travel, and watch the clock.\")\ntakeaway = Takeaway(\"Before the telegraph, news could only travel as fast as a person or a horse could carry it, so faraway villages heard days or even weeks later, and each village had to pass it on. The telegraph turned messages into electric pulses along a wire, so news crossed the whole kingdom in minutes. The first telegraph lines opened in the 1840s, and the world suddenly felt much smaller.\", $guess != null)"
     ]
   }
 }

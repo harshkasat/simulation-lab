@@ -121,11 +121,11 @@ function ChallengeView({ props }: { props: z.infer<typeof challengeProps> }) {
       <div className="lab-challenge__numbers">
         <span className="lab-challenge__number">
           <small>Goal</small>
-          {formatValue(props.target ?? null)} {unit}
+          {formatValue(props.target ?? null, unit)} {unit}
         </span>
         <span className="lab-challenge__number">
           <small>Now</small>
-          {formatValue(value)} {unit}
+          {formatValue(value, unit)} {unit}
         </span>
         {view ? (
           <span className="lab-challenge__number">

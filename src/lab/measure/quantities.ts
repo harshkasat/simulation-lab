@@ -1,11 +1,17 @@
 import type { BodySample } from "../physics/things";
 import { PeriodDetector } from "./PeriodDetector";
+import type { ReactionStats } from "./ReactionTimer";
+import type { SpreadSample } from "../spread/SpreadNetwork";
 
 /** One look at the running simulation. `body` is null when the body does not exist (yet). */
 export interface Reading {
   time: number;
   gravity: number;
   body: BodySample | null;
+  /** From a ReactionTest instead of a World: its results so far. */
+  reaction?: ReactionStats | null;
+  /** From a Spread instead of a World: how far the news has got. */
+  spread?: SpreadSample | null;
 }
 
 /** Something an instrument can measure. Give it every reading in time order. */
@@ -105,6 +111,28 @@ class Orbits implements Quantity {
   reset(): void {}
 }
 
+/** One of a ReactionTest's results (null outside a ReactionTest). */
+class ReactionStat implements Quantity {
+  constructor(private readonly key: keyof ReactionStats) {}
+
+  measure({ reaction }: Reading): number | null {
+    return reaction ? reaction[this.key] : null;
+  }
+
+  reset(): void {}
+}
+
+/** How far news has spread over a Spread's map (null outside a Spread). */
+class SpreadStat implements Quantity {
+  constructor(private readonly read: (spread: SpreadSample, time: number) => number | null) {}
+
+  measure({ spread, time }: Reading): number | null {
+    return spread ? this.read(spread, time) : null;
+  }
+
+  reset(): void {}
+}
+
 const speedOf = (body: BodySample) => Math.hypot(body.vx, body.vy);
 /** Height above the ground: above a planet's surface in a planet World, above y = 0 otherwise. */
 const heightOf = (body: BodySample) => body.altitude ?? body.y;
@@ -121,6 +149,13 @@ export const QUANTITY_NAMES = [
   "fuel",
   "altitude",
   "orbits",
+  "reactionTime",
+  "averageReaction",
+  "reactionRounds",
+  "reached",
+  "spreadTime",
+  "allReached",
+  "reachedByDeadline",
 ] as const;
 export type QuantityName = (typeof QUANTITY_NAMES)[number];
 
@@ -136,4 +171,11 @@ export const QUANTITIES: Record<QuantityName, { unit: string; create: () => Quan
   fuel: { unit: "kg", create: () => new InstantQuantity((body) => body.fuel ?? 0) },
   altitude: { unit: "m", create: () => new InstantQuantity(heightOf) },
   orbits: { unit: "orbits", create: () => new Orbits() },
+  reactionTime: { unit: "ms", create: () => new ReactionStat("last") },
+  averageReaction: { unit: "ms", create: () => new ReactionStat("average") },
+  reactionRounds: { unit: "rounds", create: () => new ReactionStat("rounds") },
+  reached: { unit: "places", create: () => new SpreadStat((spread) => spread.reached) },
+  spreadTime: { unit: "days", create: () => new SpreadStat((_, time) => time) },
+  allReached: { unit: "days", create: () => new SpreadStat((spread) => spread.allReachedAt) },
+  reachedByDeadline: { unit: "places", create: () => new SpreadStat((spread) => spread.reachedByDeadline) },
 };

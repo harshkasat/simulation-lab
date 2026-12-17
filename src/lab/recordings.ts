@@ -162,6 +162,85 @@ prediction = PredictionCard("Orbit speed is the sideways speed that keeps the sa
 challenge = Challenge("Send the satellite once all the way round the planet, without crashing or flying away.", orbitsMeter, 1, 0.05, "Try the launch speed: too slow and it falls back down, too fast and it escapes. Look for the speed in between.")
 takeaway = Takeaway("An orbit is falling without ever hitting the ground. Gravity pulls the satellite down the whole time, but it moves sideways so fast that the ground curves away beneath it as quickly as it falls. Too slow and it lands; at orbit speed it circles; faster gives an oval; and at about 1.4 times orbit speed (escape speed) it never comes back. The Moon falls round the Earth the same way.", $guess != null)`;
 
+const lemonade = `root = Experiment("What price makes a lemonade stand the most money?", [curve, priceSlider, cupsSold, takings, costs, profit, prediction, challenge, takeaway])
+$price = 0.75
+$thirsty = 60
+$guess = null
+prices = @Range(0.25, 4, 60)
+profits = @Each(prices, "p", @Floor($thirsty * (1 - p / 4)) * (p - 0.5))
+curve = Curve("Profit at each price", prices, profits, "price per cup ($)", "profit ($)")
+priceSlider = Slider("Price per cup", $price, 0.25, 4, 0.25, "$")
+cupsSold = Readout("Cups sold", @Floor($thirsty * (1 - $price / 4)), "cups")
+takings = Readout("Money in from sales", @Floor($thirsty * (1 - $price / 4)) * $price, "$")
+costs = Readout("Cost of lemons and sugar ($0.50 a cup)", @Floor($thirsty * (1 - $price / 4)) * 0.5, "$")
+profit = Readout("Profit (money in minus costs)", @Floor($thirsty * (1 - $price / 4)) * ($price - 0.5), "$")
+prediction = PredictionCard("Each cup costs 50 cents to make, and fewer people buy when the price goes up. Will the highest price earn the most money?", ["Yes, the highest price earns the most", "No, the best price is somewhere in the middle", "No, the cheapest price earns the most"], 1, $guess, "Drag the price per cup from cheap to expensive and watch the cups sold and the profit curve.")
+challenge = Challenge("Make at least $40 profit: aim for about $43.", profit, 43, 3, "Try the price slider, and look for the top of the profit curve.")
+takeaway = Takeaway("No! Too cheap and lots of people buy, but each cup earns almost nothing. Too pricey and hardly anyone buys at all. The most money is at a price in between, at the top of the profit curve. Real shops hunt for that sweet spot too.", $guess != null)`;
+
+const rabbits = `root = Experiment("Will the rabbits on an island keep multiplying forever?", [curve, birthSlider, yearsSlider, foodToggle, rabbitsNow, islandLimit, prediction, challenge, takeaway])
+$births = 0.6
+$years = 10
+$moreFood = false
+$foxes = 0
+$guess = null
+times = @Range(0, $years, 60)
+counts = @Each(times, "t", ($moreFood ? 1000 : 600) / (1 + (($moreFood ? 1000 : 600) / 10 - 1) / @Pow(1 + $births - $foxes, t)))
+curve = Curve("Rabbits on the island", times, counts, "years", "rabbits")
+birthSlider = Slider("New baby rabbits each year, for every rabbit", $births, 0.4, 2, 0.1)
+yearsSlider = Slider("Years you watch", $years, 1, 30, 1, "years")
+foodToggle = Toggle("Plant more grass (more food)", $moreFood)
+rabbitsNow = Readout("Rabbits at the end", @Floor(($moreFood ? 1000 : 600) / (1 + (($moreFood ? 1000 : 600) / 10 - 1) / @Pow(1 + $births - $foxes, $years))), "rabbits")
+islandLimit = Readout("Most rabbits the island can feed", $moreFood ? 1000 : 600, "rabbits")
+prediction = PredictionCard("Ten rabbits hop onto an island full of grass. Will they keep multiplying forever?", ["Yes, more and more forever", "They grow fast, then level off", "They grow slowly the whole time"], 1, $guess, "Slide the years you watch all the way up and look at the shape of the curve.")
+challenge = Challenge("Get 900 rabbits living on the island.", rabbitsNow, 950, 50, "The rabbits can never pass the island's limit. Try planting more grass, then watch for longer.")
+takeaway = Takeaway("No. At first there is grass for everyone, so the rabbits multiply fast. But the island only has so much food and space (its carrying capacity), so the curve levels off at the limit. Plant more grass and the limit rises. Every place works like this: deer in a forest, fish in a lake, even people in a town stop growing when food, water or space runs out.", $guess != null)`;
+
+const reaction = `root = Experiment("How fast is your brain?", [test, distractionToggle, lastMeter, averageMeter, roundsMeter, prediction, challenge, takeaway])
+$distracted = false
+$guess = null
+test = ReactionTest("me", 5, 1, 3, $distracted, "TAP!")
+distractionToggle = Toggle("Switch on the distraction (moving shapes)", $distracted)
+lastMeter = Meter("Your last reaction", "me", "reactionTime")
+averageMeter = Meter("Average of your last full run", "me", "averageReaction")
+roundsMeter = Meter("Rounds done this run", "me", "reactionRounds")
+prediction = PredictionCard("You will take the test calm, then again with shapes zooming around the screen. With the distraction on, will you be faster, slower or the same?", ["Faster", "Slower", "About the same"], 1, $guess, "Do one calm run, then switch on the distraction and do another. Compare the two averages.")
+challenge = Challenge("Finish a full run of 5 taps with an average under 400 ms.", averageMeter, 250, 150, "Keep your eyes on the centre and use your strongest hand. Try a calm run with the distraction off.")
+takeaway = Takeaway("Your brain needs time to see the target, decide it is time to tap, and send the message to your finger: about a quarter of a second for most people. A distraction splits your attention, and that slows every one of those steps. That is why phones and driving don't mix: a car keeps moving for several extra metres while a distracted brain catches up.", $guess != null)`;
+
+const news = `root = Experiment("How did news travel before phones?", [map, method, messengersSlider, heardMeter, allMeter, onTimeMeter, prediction, challenge, takeaway])
+$speed = 160
+$messengers = 3
+$guess = null
+map = Spread("kingdom", [kingsford, millbrook, oakvale, fernhill, stonebridge, applecross, willowmere, lakeside], [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11], "kingsford", $speed, $messengers, 1, "Hear ye! A new queen is crowned in Kingsford. Pass it on!")
+kingsford = Place("kingsford", "Kingsford", 40, 140)
+millbrook = Place("millbrook", "Millbrook", 118, 212)
+oakvale = Place("oakvale", "Oakvale", 132, 66)
+fernhill = Place("fernhill", "Fernhill", 212, 150)
+stonebridge = Place("stonebridge", "Stonebridge", 244, 38)
+applecross = Place("applecross", "Applecross", 298, 222)
+willowmere = Place("willowmere", "Willowmere", 326, 118)
+lakeside = Place("lakeside", "Lakeside", 368, 30)
+r1 = Road("kingsford", "millbrook")
+r2 = Road("kingsford", "oakvale")
+r3 = Road("millbrook", "fernhill")
+r4 = Road("oakvale", "fernhill")
+r5 = Road("oakvale", "stonebridge")
+r6 = Road("fernhill", "applecross")
+r7 = Road("fernhill", "willowmere")
+r8 = Road("stonebridge", "willowmere")
+r9 = Road("applecross", "willowmere")
+r10 = Road("willowmere", "lakeside")
+r11 = Road("stonebridge", "lakeside")
+method = Choice("How the news travels", $speed, ["On foot", "Stagecoach", "Horse rider", "Telegraph"], [30, 100, 160, 50000])
+messengersSlider = Slider("Roads each village sends a messenger down", $messengers, 1, 3, 1)
+heardMeter = Meter("Villages that have heard", "kingdom", "reached", "villages")
+allMeter = Meter("Every village knew after", "kingdom", "allReached", "days")
+onTimeMeter = Meter("Villages that heard within 1 day", "kingdom", "reachedByDeadline", "villages")
+prediction = PredictionCard("A rider gallops off from Kingsford with the news, and every village that hears sends riders on. How long until every village knows?", ["About 2 hours", "About 2 days", "About 2 weeks"], 1, $guess, "Watch the big clock, and wait for the last village to turn yellow.")
+challenge = Challenge("Get the news to all 8 villages within 1 day.", onTimeMeter, 8, 0.5, "Horses get tired and the roads are long. Try the other ways the news can travel, and watch the clock.")
+takeaway = Takeaway("Before the telegraph, news could only travel as fast as a person or a horse could carry it, so faraway villages heard days or even weeks later, and each village had to pass it on. The telegraph turned messages into electric pulses along a wire, so news crossed the whole kingdom in minutes. The first telegraph lines opened in the 1840s, and the world suddenly felt much smaller.", $guess != null)`;
+
 const onTheMoon = (worldStatement: string): FollowUp => ({
   question: "What about on the Moon?",
   keywords: ["moon"],
@@ -259,6 +338,58 @@ export const recordings: Recording[] = [
         question: "What about a heavier planet?",
         keywords: ["heavier planet", "bigger planet", "jupiter", "heavier"],
         patch: `planet = Planet("planet", 490, 5)`,
+      },
+    ],
+  },
+  {
+    id: "lemonade",
+    question: "What price makes a lemonade stand the most money?",
+    keywords: ["lemonade", "price", "profit", "sell", "selling", "shop", "business", "customers"],
+    program: lemonade,
+    followUps: [
+      {
+        question: "What if it's a hot day?",
+        keywords: ["hot day", "hot", "sunny", "summer", "more customers"],
+        patch: `$thirsty = 90\ncurve = Curve("Profit at each price on a hot day", prices, profits, "price per cup ($)", "profit ($)")`,
+      },
+    ],
+  },
+  {
+    id: "rabbits",
+    question: "Will the rabbits on an island keep multiplying forever?",
+    keywords: ["rabbit", "rabbits", "population", "carrying capacity", "island", "animals", "multiply"],
+    program: rabbits,
+    followUps: [
+      {
+        question: "What if foxes arrive?",
+        keywords: ["fox", "foxes", "predator", "predators"],
+        patch: `$foxes = 0.3\ncurve = Curve("Rabbits on the island (foxes catch some)", times, counts, "years", "rabbits")`,
+      },
+    ],
+  },
+  {
+    id: "reaction",
+    question: "How fast is your brain?",
+    keywords: ["reaction", "reflex", "how fast is your brain", "distraction", "distracted", "attention", "react ", "multitask", "phone while driving"],
+    program: reaction,
+    followUps: [
+      {
+        question: "What if I use my other hand?",
+        keywords: ["other hand", "weaker hand", "left hand", "right hand", "non-dominant"],
+        patch: `root = Experiment("How fast is your brain with your other hand?", [test, distractionToggle, lastMeter, averageMeter, roundsMeter, prediction, challenge, takeaway])\nchallenge = Challenge("Now use your other hand: finish a full run of 5 taps with an average under 450 ms.", averageMeter, 300, 150, "Rest your other hand close to the screen or the Space bar, and keep your eyes on the centre.")`,
+      },
+    ],
+  },
+  {
+    id: "news",
+    question: "How did news travel before phones?",
+    keywords: ["news", "telegraph", "messenger", "before phones", "pony express", "town crier", "carrier pigeon", "letters travel", "how did people send messages"],
+    program: news,
+    followUps: [
+      {
+        question: "What if we used carrier pigeons?",
+        keywords: ["pigeon", "pigeons", "bird"],
+        patch: `method = Choice("How the news travels", $speed, ["On foot", "Stagecoach", "Horse rider", "Carrier pigeon", "Telegraph"], [30, 100, 160, 600, 50000])\n$speed = 600`,
       },
     ],
   },

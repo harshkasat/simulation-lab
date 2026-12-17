@@ -10,6 +10,9 @@ import { Meter } from "./instruments";
 import { Challenge, PredictionCard, Takeaway } from "./lesson";
 import { useMission } from "./mission";
 import { Curve, Graph, Readout } from "./plots";
+import { ReactionTest } from "./ReactionTest";
+import { Choice } from "./Choice";
+import { Spread } from "./Spread";
 import { World } from "./World";
 
 const experimentProps = z.object({
@@ -18,9 +21,12 @@ const experimentProps = z.object({
     z.union([
       World.ref,
       Curve.ref,
+      ReactionTest.ref,
+      Spread.ref,
       Graph.ref,
       Slider.ref,
       Toggle.ref,
+      Choice.ref,
       Meter.ref,
       Readout.ref,
       PredictionCard.ref,
@@ -37,8 +43,8 @@ function ExperimentView({ props, renderNode }: ComponentRenderProps<z.infer<type
   const sections = props.sections ?? [];
   const of = (...names: string[]) => sections.filter((section) => names.includes(section?.typeName));
   // The picture of the experiment is the hero, with its instruments under it.
-  const stage = of("World", "Curve", "Graph");
-  const controls = of("Slider", "Toggle");
+  const stage = of("World", "Curve", "ReactionTest", "Spread", "Graph");
+  const controls = of("Slider", "Toggle", "Choice");
   const { report, view } = useMission();
   const experiment = view?.steps.experiment;
 
@@ -99,7 +105,7 @@ export const Experiment = defineComponent({
   name: "Experiment",
   description:
     "The whole answer: a titled experiment the student can poke. sections, in order: one World (or, for a " +
-    "maths or money question, one Curve), an optional Graph, then the Sliders that change it, the Meters " +
+    "maths or money question, one Curve; for reflexes, reaction time or attention, one ReactionTest), an optional Graph, then the Sliders that change it, the Meters " +
     "that measure it, a PredictionCard, a Challenge and a Takeaway. note: leave it out, except when the " +
     "question cannot be simulated with these parts; then it is the one sentence that says so and says " +
     "what this nearest experiment shows instead.",

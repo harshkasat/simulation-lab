@@ -78,7 +78,7 @@ export const Curve = defineComponent({
   name: "Curve",
   description:
     "A curve drawn from a formula, for maths and money questions that need no physics World (growth, " +
-    "interest, any y = f(x)). x and y are lists of numbers of the same length: make x with " +
+    "interest, profit against price, a population over the years, any y = f(x)). x and y are lists of numbers of the same length: make x with " +
     "@Range(from, to, count) and y with @Each(xs, \"t\", <formula using t and $variables>), so the curve " +
     "redraws when a Slider moves. Use it instead of a World, never together with one.",
   props: curveProps,

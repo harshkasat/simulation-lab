@@ -5,7 +5,7 @@ import { Stars } from "@/lab/parts/Stars";
 import { missionsDone, totalStars } from "./catalogue";
 import { useGame } from "./GameProvider";
 import { MissionIcon } from "./MissionIcon";
-import { MISSIONS, nextMission, type Mission } from "./missions";
+import { MISSIONS, missionsIn, nextMission, SUBJECTS, type Mission, type Subject } from "./missions";
 
 const IDEAS = [
   "Why doesn't a heavy ball fall faster than a light one?",
@@ -68,10 +68,52 @@ export function InventBox({ live, onAsk }: { live: boolean; onAsk: (question: st
   );
 }
 
-/** The seven curated missions. Nothing is locked: the map only suggests where to go next. */
+type SubjectTab = Subject | "all";
+
+const TABS: Record<SubjectTab, { label: string; icon: string }> = {
+  all: { label: "All", icon: "✨" },
+  physics: { label: "Physics", icon: "🚀" },
+  finance: { label: "Finance", icon: "💰" },
+  history: { label: "History", icon: "🏛️" },
+  geography: { label: "Geography", icon: "🌍" },
+  psychology: { label: "Psychology", icon: "🧠" },
+};
+
+/** A row of subject filters above the map; each shows how many missions it holds. */
+function SubjectTabs({ active, onPick }: { active: SubjectTab; onPick: (tab: SubjectTab) => void }) {
+  return (
+    <div className="subjects" role="group" aria-label="Show missions by subject">
+      {(["all", ...SUBJECTS] as SubjectTab[]).map((tab) => {
+        const count = missionsIn(tab).length;
+        return (
+          <button
+            key={tab}
+            type="button"
+            className={`subject ${count === 0 ? "is-empty" : ""}`}
+            aria-pressed={active === tab}
+            onClick={() => onPick(tab)}
+          >
+            <span className="subject__icon" aria-hidden>
+              {TABS[tab].icon}
+            </span>
+            {TABS[tab].label}
+            <span className="subject__count">
+              {count}
+              <span className="visually-hidden"> {count === 1 ? "mission" : "missions"}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The curated missions, filtered by subject. Nothing is locked: the map only suggests where to go next. */
 export function MissionMap({ onPlay }: { onPlay: (mission: Mission) => void }) {
   const { progress } = useGame();
+  const [subject, setSubject] = useState<SubjectTab>("all");
   const next = nextMission(progress);
+  const shown = missionsIn(subject);
   return (
     <section className="map" aria-labelledby="map-title">
       <header className="map__head">
@@ -80,8 +122,15 @@ export function MissionMap({ onPlay }: { onPlay: (mission: Mission) => void }) {
           {missionsDone(progress)} of {MISSIONS.length} solved · {totalStars(progress)} of {MISSIONS.length * 3} stars. Play them in any order.
         </p>
       </header>
+      <SubjectTabs active={subject} onPick={setSubject} />
+      {shown.length === 0 ? (
+        <p className="map__empty" role="status">
+          {TABS[subject].icon} {TABS[subject].label} missions are on their way. Try another subject, or invent your own above!
+        </p>
+      ) : null}
       <ol className="map__grid">
-        {MISSIONS.map((mission, index) => {
+        {shown.map((mission) => {
+          const index = MISSIONS.indexOf(mission);
           const stars = progress.missions[mission.id]?.stars ?? 0;
           const isNext = next?.id === mission.id;
           return (
