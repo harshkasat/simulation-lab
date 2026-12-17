@@ -14,7 +14,7 @@ export function ShareOnX({ achievement, small = false }: { achievement: Achievem
   if (!href) return null;
   return (
     <a className={small ? "btn btn--x btn--small" : "btn btn--x"} href={href} target="_blank" rel="noopener noreferrer">
-      Share on X
+      <span aria-hidden>𝕏</span> Share on X
     </a>
   );
 }

@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } 
 import { DailyCard } from "@/game/DailyCard";
 import { GameProvider, useGame } from "@/game/GameProvider";
 import { InventBox, MissionMap } from "@/game/MissionMap";
-import { BuildingLab, BuildSteps, MissionComplete, MissionSteps } from "@/game/MissionProgress";
+import { BuildingLab, BuildSteps, MissionComplete, MissionSteps, SolvedStrip } from "@/game/MissionProgress";
 import { MISSIONS, ownMissionId, type Mission } from "@/game/missions";
 import { TopBar } from "@/game/TopBar";
 import { FreshProvider } from "@/lab/parts/highlight";
@@ -224,6 +224,7 @@ function Lab() {
             {program && !isStreaming ? <ShareButton question={question} program={program} text="Try this Simulation Lab mission with me:" /> : null}
             {isBuilding ? null : isStreaming ? <BuildSteps program={program} /> : program ? <MissionSteps /> : null}
           </div>
+          <SolvedStrip />
 
           {isBuilding ? <BuildingLab question={question} program={program} /> : null}
           <div ref={experiment} className="answer__experiment">

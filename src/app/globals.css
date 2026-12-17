@@ -881,6 +881,46 @@ ul {
   line-height: 1.35;
 }
 
+/* The card's Share on X sits on the card's bottom edge, as a sibling of the card button. */
+.map__item {
+  position: relative;
+}
+
+.mission.has-share {
+  padding-bottom: 54px;
+}
+
+.mission__share {
+  position: absolute;
+  left: 12px;
+  bottom: 16px;
+}
+
+.mission__share .btn--small {
+  min-height: 30px;
+  padding: 2px 12px;
+  font-size: 13px;
+  box-shadow: 0 2px 0 var(--btn-edge);
+}
+
+.solved-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--sun-soft);
+}
+
+.solved-strip strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .mission__foot {
   display: flex;
   align-items: center;

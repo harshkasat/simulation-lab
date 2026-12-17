@@ -31,16 +31,16 @@ export function useMeasurement(body: string, quantity: QuantityName): number | n
 }
 
 /** Numbers as a student should read them: a few significant digits, no noise. */
-/** Units of things counted one by one (the Spread's places), shown without decimals. */
-const COUNT_UNITS = new Set(["places", "villages", "towns", "cities", "countries"]);
+/** Units of things counted one by one (the Spread's places, the reaction test's rounds), shown without decimals. */
+const COUNT_UNITS = new Set(["places", "villages", "towns", "cities", "countries", "rounds"]);
 
 export function formatValue(value: number | null, unit?: string): string {
   if (value === null || !Number.isFinite(value)) return "–";
   const size = Math.abs(value);
+  // A count reads as a whole number ("8 villages", "0 rounds", not "8.00").
+  if (unit && COUNT_UNITS.has(unit) && Number.isInteger(value) && size < 10000) return String(value);
   // A body resting a hair below zero reads as zero, not "-0.00".
   if (size < 0.005) return "0.00";
-  // A count of places reads as a whole number ("8 villages", not "8.00").
-  if (unit && COUNT_UNITS.has(unit) && Number.isInteger(value) && size < 10000) return String(value);
   if (size >= 10000) return Math.round(value).toLocaleString("en-US");
   if (size >= 100) return value.toFixed(1);
   return value.toFixed(2);

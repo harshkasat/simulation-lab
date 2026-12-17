@@ -7,6 +7,7 @@ import { LocalStorageProgressStore, MemoryProgressStore, emptyProgress, type Pro
 import { StandardScoring } from "../src/game/scoring";
 import { challengeHint, missionView, predictionHint } from "../src/game/steps";
 import { goalFeedback } from "../src/lab/parts/goalFeedback";
+import { Achievements } from "../src/lab/share/Achievement";
 
 const start = (id: string, own = false): GameEvent => ({ type: "missionStarted", id, own });
 const predict = (correct: boolean): GameEvent => ({ type: "predictionAnswered", correct });
@@ -426,4 +427,15 @@ test("an own mission counts only once it is built: a refused or failed one earns
   game.handle(start("pendulum"));
   assert.ok(game.snapshot().progress.missions.pendulum);
   assert.equal(game.handle(built), null);
+});
+
+test("a replay from 1 to 3 stars shares the mission's total XP, on the banner and the map card alike", () => {
+  const lab = gameOn({ value: "2026-03-02" });
+  play(lab, "rabbits", { moves: 9 });
+  const replay = play(lab, "rabbits", { moves: 1 });
+  assert.equal(replay?.xp, 20, "the replay itself pays only the 2 new stars");
+  const { run, progress } = lab.game.snapshot();
+  // 25 for a right first prediction, 30 + 10 for the 1-star solve, 20 for the 2 new stars: 85.
+  assert.equal(Achievements.ofRun(run, progress)?.xp, 85);
+  assert.deepEqual(Achievements.ofRun(run, progress), Achievements.ofProgress("rabbits", progress));
 });

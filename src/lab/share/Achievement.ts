@@ -1,6 +1,8 @@
 import { BADGES, RANKS, rankFor, type Badge } from "../../game/catalogue";
 import type { Reward } from "../../game/LabGame";
 import { MISSIONS, type Mission } from "../../game/missions";
+import { missionXp, type Progress } from "../../game/progress";
+import { StandardScoring, type ScoringRules } from "../../game/scoring";
 import type { MissionRun } from "../../game/steps";
 import { LinkPreview } from "./LinkPreview";
 
@@ -82,10 +84,19 @@ export class AchievementCode {
 
 /** Turns a moment of play into something to share, only when there is something real: a solve with stars, a badge, a new rank. */
 export class Achievements {
-  /** A solved curated mission; null for an own mission, a shown answer or an unfinished run. */
-  static ofRun(run: MissionRun, totalXp: number): Achievement | null {
+  /** A solved curated mission, with all the XP it has paid (a replay pays only what is new); null for an own mission, a shown answer or an unfinished run. */
+  static ofRun(run: MissionRun, progress: Progress, rules: ScoringRules = new StandardScoring()): Achievement | null {
     if (!run.solved || run.stars < 1 || !Achievements.curated(run.id)) return null;
-    return { kind: "mission", mission: run.id, stars: run.stars, xp: Achievements.xpOf(run), rank: rankFor(totalXp).rank.name, badge: null };
+    const record = progress.missions[run.id];
+    const xp = record ? missionXp(record, rules) : Achievements.xpOf(run);
+    return { kind: "mission", mission: run.id, stars: run.stars, xp, rank: rankFor(progress.xp).rank.name, badge: null };
+  }
+
+  /** A curated mission already solved, from saved progress (the map card, a reopened mission); null when it is not. */
+  static ofProgress(missionId: string, progress: Progress, rules: ScoringRules = new StandardScoring()): Achievement | null {
+    const record = progress.missions[missionId];
+    if (!record || record.stars < 1 || !Achievements.curated(missionId)) return null;
+    return { kind: "mission", mission: missionId, stars: record.stars, xp: missionXp(record, rules), rank: rankFor(progress.xp).rank.name, badge: null };
   }
 
   /** A new rank (the bigger news) or else the first new badge in a reward; null when it has neither. */

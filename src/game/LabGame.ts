@@ -2,7 +2,7 @@ import type { LabEvent, MissionSteps } from "../lab/parts/mission";
 import { BADGES, rankFor, type Badge, type Rank } from "./catalogue";
 import { dailyMission, dayOf, nextStreak } from "./daily";
 import { MISSIONS } from "./missions";
-import { emptyProgress, type Progress, type ProgressStore } from "./progress";
+import { emptyProgress, missionXp, type Progress, type ProgressStore } from "./progress";
 import { StandardScoring, type ScoringRules } from "./scoring";
 import { canReveal, idleRun, stepsOf, type MissionRun } from "./steps";
 
@@ -122,6 +122,7 @@ export class LabGame {
         // Only the first prediction ever made on a mission scores: a replay already knows the answer.
         xp = mission.predicted ? 0 : this.rules.prediction(event.correct);
         if (!mission.predicted && event.correct) progress.correctPredictions += 1;
+        mission.xp = missionXp(mission, this.rules) + xp;
         mission.predicted = true;
         run.predictionXp = xp;
         title = event.correct ? "Right first time!" : "Prediction made";
@@ -133,6 +134,7 @@ export class LabGame {
         if (steps.challenge.state !== "current") return null;
         stars = this.rules.stars(run.moves, run.hintUsed);
         xp = this.rules.challenge(stars, mission.stars);
+        mission.xp = missionXp(mission, this.rules) + xp;
         mission.stars = Math.max(mission.stars, stars);
         run.solved = true;
         run.stars = stars;

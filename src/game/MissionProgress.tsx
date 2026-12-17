@@ -93,12 +93,29 @@ export function BuildingLab({ question, program }: { question: string; program: 
   );
 }
 
+/** On a reopened mission the student already solved: their best stars, a Share on X, and why a replay is worth it. */
+export function SolvedStrip() {
+  const { progress, run } = useGame();
+  // Once this run is solved, the Mission complete banner takes over.
+  const brag = run.id && !run.solved ? Achievements.ofProgress(run.id, progress) : null;
+  if (!brag) return null;
+  return (
+    <section className="solved-strip" aria-label="Already solved">
+      <strong>
+        You solved this <Stars earned={brag.stars} size={20} />
+      </strong>
+      <span>{brag.stars < 3 ? "Replay it to earn more stars." : "Replay it any time for fun."}</span>
+      <ShareOnX achievement={brag} small />
+    </section>
+  );
+}
+
 /** Shown once Learn is unlocked: the mission is over, with stars or with the answer shown. */
 export function MissionComplete({ onPlay, onHome, children }: { onPlay: (mission: Mission) => void; onHome: () => void; children?: ReactNode }) {
   const { progress, run, steps } = useGame();
   if (run.shape === null || steps.learn.state !== "done") return null;
   const next = nextMission(progress, run.id ?? undefined);
-  const brag = Achievements.ofRun(run, progress.xp);
+  const brag = Achievements.ofRun(run, progress);
   const line = run.revealed
     ? "You asked for the answer this time. Replay the mission to earn its stars."
     : run.stars === 3

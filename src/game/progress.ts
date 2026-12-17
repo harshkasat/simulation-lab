@@ -1,9 +1,18 @@
+import type { ScoringRules } from "./scoring";
+
 /** What a student has done on one mission, kept so nothing is rewarded twice. */
 export interface MissionRecord {
   predicted: boolean;
   /** Best stars for the challenge; 0 means not solved yet. */
   stars: number;
   followedUp: boolean;
+  /** XP from this mission's prediction and challenge; missing in saves made before it was kept. */
+  xp?: number;
+}
+
+/** XP a mission has paid so far. Saves from before it was kept get the least the rules paid for what the record shows. */
+export function missionXp(record: MissionRecord, rules: ScoringRules): number {
+  return record.xp ?? (record.stars > 0 ? rules.challenge(record.stars, 0) : 0) + (record.predicted ? rules.prediction(false) : 0);
 }
 
 /** Everything the game remembers about one student. */

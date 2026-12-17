@@ -2,6 +2,8 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { Stars } from "@/lab/parts/Stars";
+import { Achievements } from "@/lab/share/Achievement";
+import { ShareOnX } from "@/lab/share/ShareOnX";
 import { missionsDone, totalStars } from "./catalogue";
 import { useGame } from "./GameProvider";
 import { MissionIcon } from "./MissionIcon";
@@ -133,9 +135,10 @@ export function MissionMap({ onPlay }: { onPlay: (mission: Mission) => void }) {
           const index = MISSIONS.indexOf(mission);
           const stars = progress.missions[mission.id]?.stars ?? 0;
           const isNext = next?.id === mission.id;
+          const brag = Achievements.ofProgress(mission.id, progress);
           return (
-            <li key={mission.id}>
-              <button type="button" className={`mission ${isNext ? "is-next" : ""} ${stars > 0 ? "is-done" : ""}`} onClick={() => onPlay(mission)}>
+            <li key={mission.id} className="map__item">
+              <button type="button" className={`mission ${isNext ? "is-next" : ""} ${stars > 0 ? "is-done" : ""} ${brag ? "has-share" : ""}`} onClick={() => onPlay(mission)}>
                 {isNext ? <span className="mission__next">Next up</span> : null}
                 <span className={`mission__art mission__art--${index % 4}`}>
                   <MissionIcon id={mission.id} />
@@ -150,6 +153,12 @@ export function MissionMap({ onPlay }: { onPlay: (mission: Mission) => void }) {
                   <span className={`difficulty difficulty--${mission.difficulty.toLowerCase()}`}>{mission.difficulty}</span>
                 </span>
               </button>
+              {/* Beside the card, not inside it: a link in a button is invalid and its click would open the mission. */}
+              {brag ? (
+                <span className="mission__share">
+                  <ShareOnX achievement={brag} small />
+                </span>
+              ) : null}
             </li>
           );
         })}
